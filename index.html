@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="de-AT" data-design="blister">
+<head>
+<meta charset="utf-8">
+<title>Daily Dose of Knowledge</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Jeden Tag ein Thema in höchstens 5 Minuten verstehen, mit Grafiken zum Ausprobieren.">
+<meta name="theme-color" content="#E4EAF1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Daily Dose">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="designs.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <pattern id="s-a" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#FFD45C" fill-opacity=".2"/><path d="M0 0V6" stroke="#FFD45C" stroke-width="2.4"/></pattern>
+  <pattern id="s-b" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="6" height="6" fill="#8AD8FF" fill-opacity=".2"/><path d="M0 0V6" stroke="#8AD8FF" stroke-width="2.4"/></pattern>
+  <pattern id="s-c" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#FFAA94" fill-opacity=".24"/><circle cx="2.5" cy="2.5" r="1.3" fill="#FFAA94"/></pattern>
+  <filter id="hand" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+</defs></svg>
+<div id="app"></div>
+<noscript>Für die Grafiken muss JavaScript eingeschaltet sein.</noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
