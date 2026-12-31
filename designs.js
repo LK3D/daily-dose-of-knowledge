@@ -1,6 +1,7 @@
 // Die fünf Designs. Jedes baut seine eigene Startseite, das Aussehen steht in designs.css.
 // art: "rolle" = alles untereinander, "blatt" = eine Seite nach der anderen.
 import { KATEGORIEN } from "./themen/liste.js";
+import { glas } from "./spiele.js";
 
 export const DESIGNS = {
   blister: { name: "Blister", art: "rolle", leiste: "#D9E1EA" },
@@ -14,17 +15,30 @@ const lang = (d) => d.toLocaleDateString("de-AT", { weekday: "long", day: "numer
 const kurz = (d) => d.toLocaleDateString("de-AT", { day: "numeric", month: "numeric" });
 const wtag = (d) => d.toLocaleDateString("de-AT", { weekday: "short" }).replace(".", "");
 const bild = (t, k = "") => `<svg class="bild ${k}" viewBox="0 0 200 200" aria-hidden="true">${t.deckel}</svg>`;
-const wege = `<nav class="wege"><a href="#/themen">Alle Themen</a><a href="#/auswahl">Bereiche und Design</a></nav>`;
 const ziel = (t) => `href="#/thema/${t.id}"`;
+const PFEIL = (d) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const lage = (x) => (x.heute ? "heute" : x.gelesen ? "gelesen" : x.spaeter ? "kommt" : "verpasst");
 
-function blister({ plan, jetzt, datum }) {
-  const ab = Math.max(0, Math.floor(plan.findIndex((x) => x.heute) / 10) * 10), teil = plan.slice(ab, ab + 10);
+// Listen zeigen nur die Tage rund um heute, alles andere steht unter „Themen“.
+const fenster = (plan, n = 10) => { const h = plan.findIndex((x) => x.heute), ab = Math.max(0, Math.min(h - 2, plan.length - n)); return plan.slice(ab, ab + n); };
+
+/* Startseite der Packung: oben das Thema von heute, darunter die Kapseln zum Hineinschauen, unten das Glas. */
+const WANN = (x, datum) => (x.heute ? "Heute" : x.gelesen ? "Schon gelesen" : x.spaeter ? `Kommt am ${datum(x.tag).toLocaleDateString("de-AT", { weekday: "long", day: "numeric", month: "long" })}` : `Vom ${lang(datum(x.tag))}, noch offen`);
+export function napf(x, datum, dran) {
+  return `<button type="button" class="napf ${lage(x)} ${x.gelesen ? "leer" : ""}" data-id="${x.t.id}" data-kat="${x.t.kat}" aria-pressed="${!!dran}" aria-label="${WANN(x, datum)}: ${x.t.titel}"><i></i><span>${x.heute ? "heute" : wtag(datum(x.tag))}</span></button>`;
+}
+export function blick(x, datum) {
+  if (!x) return `<p class="leerblick">Drück auf eine Kapsel, dann siehst du, was drin ist.</p>`;
+  return `<a class="inhalt" ${ziel(x.t)} data-kat="${x.t.kat}">${bild(x.t)}<span><small>${WANN(x, datum)}</small><b>${x.t.titel}</b><em>${x.gelesen ? "Noch einmal öffnen" : "Öffnen"}</em></span></a>`;
+}
+function blister({ plan, jetzt, datum, gelesen, morgen }) {
   return `<main>
-    <div class="packung"><div class="karton"><h1>Daily Dose<br>of Knowledge</h1><p>1-mal täglich, höchstens 5 Minuten</p></div>
-      <div class="folie">${teil.map((x) => `<a class="napf ${lage(x)} ${x.gelesen ? "leer" : ""}" ${ziel(x.t)} data-kat="${x.t.kat}" aria-label="${lang(datum(x.tag))}: ${x.t.titel}${x.gelesen ? ", gelesen" : ""}"><i></i><span>${wtag(datum(x.tag))}</span></a>`).join("")}</div></div>
-    <a class="heutige" ${ziel(jetzt.t)}><div><p>${lang(datum(jetzt.tag))}</p><h2>${jetzt.t.titel}</h2><p>${KATEGORIEN[jetzt.t.kat]}, ${jetzt.t.min} Minuten</p></div>${bild(jetzt.t)}<span class="knopf">${jetzt.gelesen ? "Noch einmal ansehen" : "Heutige Dosis nehmen"}</span></a>
-    ${wege}</main>`;
+    <header class="kopf"><h1>Daily Dose of Knowledge</h1><p>${datum(jetzt.tag).toLocaleDateString("de-AT", { weekday: "short", day: "numeric", month: "long" })}</p></header>
+    <a class="heutige" ${ziel(jetzt.t)} data-kat="${jetzt.t.kat}"><p class="was">${jetzt.gelesen ? "Heute schon gelesen" : "Dein Thema für heute"}</p>${bild(jetzt.t)}<h2>${jetzt.t.titel}</h2><p class="teaser">${jetzt.t.teaser}</p><span class="knopf">${jetzt.gelesen ? "Noch einmal ansehen" : `Jetzt lesen, ${jetzt.t.min} Minuten`}</span></a>
+    ${jetzt.gelesen && morgen ? `<a class="morgen" ${ziel(morgen.t)}>${bild(morgen.t)}<span><small>Morgen kommt</small><b>${morgen.t.titel}</b><em>Schon jetzt lesen</em></span></a>` : ""}
+    <section class="packung"><h2>Deine Packung</h2><p>Jede Kapsel ist ein Tag mit einem Thema.</p><div class="folie"></div><div class="blick" aria-live="polite"></div>
+      <div class="packungen"><button type="button" class="pfeil" data-w="-1" aria-label="Vorige Packung">${PFEIL("M15 4l-8 8 8 8")}</button><span></span><button type="button" class="pfeil" data-w="1" aria-label="Nächste Packung">${PFEIL("M9 4l8 8-8 8")}</button></div></section>
+    <section class="sammlung">${glas(gelesen)}<div><h2>Dein Glas</h2><p>${gelesen.length ? `${gelesen.length} ${gelesen.length === 1 ? "Kapsel liegt" : "Kapseln liegen"} schon drin. Jedes gelesene Thema kommt dazu.` : "Noch leer. Jedes Thema, das du fertig liest, landet hier als Kapsel."}</p></div></section></main>`;
 }
 
 function bauplan({ plan, jetzt, datum }) {
@@ -34,8 +48,7 @@ function bauplan({ plan, jetzt, datum }) {
     <a class="ansicht" ${ziel(jetzt.t)}>${bild(jetzt.t)}
       <svg class="masse" viewBox="0 0 300 250" aria-hidden="true"><path d="M50 232H250M50 224V240M250 224V240M276 20V215M268 20H284M268 215H284"/><path class="m" d="M50 232l9 -4v8ZM250 232l-9 -4v8ZM276 20l-4 9h8ZM276 215l-4 -9h8Z"/><text x="150" y="226">${jetzt.t.min} Min.</text><text transform="translate(270 118) rotate(-90)">1 pro Tag</text></svg></a>
     <a class="schriftfeld" ${ziel(jetzt.t)}><span class="breit"><small>Benennung</small><b>${jetzt.t.titel}</b></span><span><small>Gebiet</small>${KATEGORIEN[jetzt.t.kat]}</span><span><small>Datum</small>${kurz(datum(jetzt.tag))}${datum(jetzt.tag).getFullYear()}</span><span><small>Blatt</small>${nr} von ${plan.length}</span><span class="breit auf">${jetzt.gelesen ? "Zeichnung noch einmal öffnen" : "Zeichnung öffnen"}</span></a>
-    <table><caption>Stückliste</caption><thead><tr><th>Pos.</th><th>Benennung</th><th>Tag</th></tr></thead><tbody>${plan.map((x, i) => `<tr class="${lage(x)} ${x.gelesen ? "fertig" : ""}"><td>${i + 1}</td><td><a ${ziel(x.t)}>${x.t.kurz}</a></td><td>${x.gelesen ? "erledigt" : x.heute ? "heute" : kurz(datum(x.tag))}</td></tr>`).join("")}</tbody></table>
-    ${wege}</main>`;
+    <table><caption>Stückliste der nächsten Tage</caption><thead><tr><th>Pos.</th><th>Benennung</th><th>Tag</th></tr></thead><tbody>${fenster(plan).map((x) => `<tr class="${lage(x)} ${x.gelesen ? "fertig" : ""}"><td>${plan.indexOf(x) + 1}</td><td><a ${ziel(x.t)}>${x.t.kurz}</a></td><td>${x.gelesen ? "erledigt" : x.heute ? "heute" : kurz(datum(x.tag))}</td></tr>`).join("")}</tbody></table></main>`;
 }
 
 const PIXEL = { D: "11110 10001 10001 10001 10001 10001 11110", A: "01110 10001 10001 11111 10001 10001 10001", I: "111 010 010 010 010 010 111", L: "10000 10000 10000 10000 10000 10000 11111", Y: "10001 10001 01010 00100 00100 00100 00100", O: "01110 10001 10001 10001 10001 10001 01110", S: "01111 10000 10000 01110 00001 00001 11110", E: "11111 10000 10000 11110 10000 10000 11111" };
@@ -49,8 +62,7 @@ function teletext({ plan, jetzt, datum }) {
     <header class="ttkopf"><span>100</span><span>DAILYDOSE</span><span>${wtag(datum(jetzt.tag))} ${kurz(datum(jetzt.tag))}</span><span class="uhr">${new Date().toLocaleTimeString("de-AT", { hour: "2-digit", minute: "2-digit" })}</span></header>
     <h1 aria-label="Daily Dose of Knowledge"><svg viewBox="-1 -1 48 20" shape-rendering="crispEdges" aria-hidden="true">${pixelwort("DAILY", "#ff0", 0)}<g transform="translate(23 0)">${pixelwort("DOSE", "#0ff", 9.6)}</g></svg><span>of Knowledge</span></h1>
     <a class="tthaupt" ${ziel(jetzt.t)}>${bild(jetzt.t)}<span><small>Heute auf Seite ${101 + plan.indexOf(jetzt)}</small><b>${jetzt.t.titel}</b><em>${jetzt.gelesen ? "Noch einmal lesen" : "Aufrufen"}</em></span></a>
-    <ul>${plan.map((x, i) => `<li><a class="${lage(x)} ${x.gelesen ? "fertig" : ""}" ${ziel(x.t)}><span>${101 + i}</span><span class="p">${x.t.kurz}</span><span>${x.gelesen ? "gelesen" : x.heute ? "heute" : `${wtag(datum(x.tag))} ${kurz(datum(x.tag))}`}</span></a></li>`).join("")}</ul>
-    <nav class="tasten"><a href="#/thema/${jetzt.t.id}">Heute</a><a href="#/themen">Themen</a><a href="#/auswahl">Bereiche</a><a href="#/auswahl">Design</a></nav></main>`;
+    <ul>${fenster(plan).map((x) => `<li><a class="${lage(x)} ${x.gelesen ? "fertig" : ""}" ${ziel(x.t)}><span>${101 + plan.indexOf(x)}</span><span class="p">${x.t.kurz}</span><span>${x.gelesen ? "gelesen" : x.heute ? "heute" : `${wtag(datum(x.tag))} ${kurz(datum(x.tag))}`}</span></a></li>`).join("")}</ul></main>`;
 }
 
 // Titel in Zeilen teilen, die danach auf die volle Breite gezogen werden.
@@ -73,16 +85,14 @@ export function einpassen(app) {
   }
 }
 function plakat({ plan, datum }) {
-  return `<main><div class="reihe">${plan.map((x) => `<a class="plakat ${lage(x)}" data-kat="${x.t.kat}" ${ziel(x.t)}><span class="tag">${x.heute ? "Heute" : lang(datum(x.tag))}</span>${bild(x.t)}<h2 data-passt>${x.t.titel}</h2><span class="fuss"><span>${KATEGORIEN[x.t.kat]}<br>${x.t.min} Minuten</span><b>${x.gelesen ? "Noch einmal" : "Ansehen"}</b></span></a>`).join("")}</div>
-    <footer><h1>Daily Dose of Knowledge</h1>${wege}</footer></main>`;
+  return `<main><h1 class="oben">Daily Dose of Knowledge</h1><div class="reihe">${fenster(plan).map((x) => `<a class="plakat ${lage(x)}" data-kat="${x.t.kat}" ${ziel(x.t)}><span class="tag">${x.heute ? "Heute" : lang(datum(x.tag))}</span>${bild(x.t)}<h2 data-passt>${x.t.titel}</h2><span class="fuss"><span>${KATEGORIEN[x.t.kat]}<br>${x.t.min} Minuten</span><b>${x.gelesen ? "Noch einmal" : "Ansehen"}</b></span></a>`).join("")}</div></main>`;
 }
 
 function schulheft({ plan, jetzt, datum }) {
   return `<main><div class="etikett"><h1>Daily Dose of Knowledge</h1><p>Jeden Tag eine Seite</p></div>
     <article><p class="tagesdatum">${lang(datum(jetzt.tag))}</p>
       <a class="eintrag" ${ziel(jetzt.t)}><h2>${jetzt.t.titel}</h2>${bild(jetzt.t)}<p>${KATEGORIEN[jetzt.t.kat]}, ${jetzt.t.min} Minuten</p><span class="knopf">${jetzt.gelesen ? "Noch einmal lesen" : "Seite aufschlagen"}</span></a>
-      <h3>Inhalt</h3><ol>${plan.map((x) => `<li class="${lage(x)}"><a ${ziel(x.t)}><span>${x.t.kurz}</span><em>${x.gelesen ? '<svg viewBox="0 0 30 24" width="30" height="24" aria-label="gelesen"><path d="M3 13Q8 15 11 21Q16 8 28 2"/></svg>' : x.heute ? "heute" : kurz(datum(x.tag))}</em></a></li>`).join("")}</ol></article>
-    ${wege}</main>`;
+      <h3>Inhalt</h3><ol>${fenster(plan).map((x) => `<li class="${lage(x)}"><a ${ziel(x.t)}><span>${x.t.kurz}</span><em>${x.gelesen ? '<svg viewBox="0 0 30 24" width="30" height="24" aria-label="gelesen"><path d="M3 13Q8 15 11 21Q16 8 28 2"/></svg>' : x.heute ? "heute" : kurz(datum(x.tag))}</em></a></li>`).join("")}</ol></article></main>`;
 }
 
 export const startseite = (name, daten) => ({ blister, bauplan, teletext, plakat, schulheft })[name](daten);
