@@ -51,17 +51,29 @@ export default {
     {
       h: "Drei Spulen, drei Phasen",
       t: ["Im Generator dreht sich ein Magnet an drei Spulen vorbei, die im Kreis verteilt sind. Jede Spule liefert ihre eigene Welle, und jede kommt um eine Dritteldrehung später dran, also um 120 Grad.",
-        "Das geht auch umgekehrt: Schickt man die drei Phasen in drei Spulen, entsteht ein Magnetfeld, das sich von selbst dreht. Es zieht den Motor gleichmäßig mit. Daher kommt der Name Drehstrom."],
+        "Dieselbe Maschine läuft auch umgekehrt. Im Generator kommt zuerst die Bewegung, daraus entsteht Strom. Im Motor kommt zuerst der Strom: Die drei Phasen erzeugen in den Spulen ein Magnetfeld, das sich im Kreis dreht und den Magneten mitzieht. Daher der Name Drehstrom."],
       g(el) {
         const spule = (i) => { const w = -Math.PI / 2 + i * DRITTEL; return [80 + 60 * Math.cos(w), 104 + 60 * Math.sin(w), (w * 180) / Math.PI + 90]; };
         const f = ["a", "b", "c"], y = [48, 104, 160];
-        const s = bild(el, 340, 208, "Magnet dreht sich zwischen drei Spulen, daneben drei versetzte Wellen", `
+        const s = bild(el, 340, 262, "Oben steht, was zuerst kommt. Darunter ein Magnet zwischen drei Spulen und drei versetzte Wellen", `
+          <rect id="r0" x="2" y="2" width="148" height="42" rx="8" class="fd rand"/><text id="a0" x="76" y="18" class="klein mitte"></text><text id="b0" x="76" y="36" class="mitte fett"></text>
+          <rect id="r1" x="190" y="2" width="148" height="42" rx="8" class="fd rand"/><text id="a1" x="264" y="18" class="klein mitte"></text><text id="b1" x="264" y="36" class="mitte fett"></text>
+          <path id="pf" class="la fett" d="M156 23H182M173 14L182 23L173 32"/><g transform="translate(0 54)">
           <circle cx="80" cy="104" r="76" class="fd rand"/><circle cx="80" cy="104" r="44" class="fgp rand"/>
           <path id="feld" class="fc" d="M0 0L-22 -37A43 43 0 0 1 22 -37ZM0 0L-22 37A43 43 0 0 0 22 37Z"/>
           ${f.map((k, i) => { const [x, yy, w] = spule(i); return `<g transform="translate(${x} ${yy}) rotate(${w})"><rect id="h${i}" x="-28" y="-17" width="56" height="34" rx="9" class="f${k}"/><rect x="-22" y="-11" width="44" height="22" rx="4" class="f${k} rand"/><path class="lt" d="M-15 -11V11M15 -11V11M-20 -11V11M20 -11V11"/><text class="mitte auf${k}" y="5" transform="rotate(${-w})">L${i + 1}</text></g>`; }).join("")}
           <g id="m"><rect x="-10" y="-34" width="20" height="34" class="fl"/><rect x="-10" y="0" width="20" height="34" class="fp rand"/><text class="mitte aufl" y="-14">N</text><text class="mitte" y="24">S</text></g>
-          ${f.map((k, i) => `<path class="ld" d="M194 ${y[i]}H328"/><path class="l${k} dick" id="w${i}"/>${T(188, y[i] + 5, `L${i + 1}`, "ende")}<circle class="f${k} voll" id="p${i}" r="6" cx="328"/>`).join("")}`);
+          ${f.map((k, i) => `<path class="ld" d="M194 ${y[i]}H328"/><path class="l${k} dick" id="w${i}"/>${T(188, y[i] + 5, `L${i + 1}`, "ende")}<circle class="f${k} voll" id="p${i}" r="6" cx="328"/>`).join("")}</g>`);
         const z = zeile(el);
+        // Dieselbe Maschine, nur Ursache und Wirkung tauschen die Plätze.
+        const wer = () => {
+          [["1. Zuerst", "Magnet dreht"], ["2. Dadurch", "Strom entsteht"], ["2. Dadurch", "Magnet dreht"], ["1. Zuerst", "Strom fließt"]].slice(motor * 2, motor * 2 + 2).forEach(([a, b], i) => {
+            const erst = a[0] === "1";
+            $(s, `#a${i}`).textContent = a; $(s, `#b${i}`).textContent = b;
+            setze($(s, `#r${i}`), { class: `${erst ? "fa" : "fd"} rand voll` }); setze($(s, `#a${i}`), { class: `klein mitte ${erst ? "aufa" : ""}` }); setze($(s, `#b${i}`), { class: `mitte fett ${erst ? "aufa" : ""}` });
+          });
+          setze($(s, "#pf"), { transform: motor ? "rotate(180 169 23)" : "" });
+        };
         let tempo = 25, motor = 0, ph = 0.6, vorher = 0;
         const mal = () => {
           const A = motor ? 21 : 21 * (tempo / 50), k = 0.012 + 0.05 * (tempo / 50), grad = (w) => (w * 180) / Math.PI;
@@ -74,9 +86,9 @@ export default {
             setze($(s, `#h${i}`), { opacity: ((0.6 * Math.abs(u(328) - y[i])) / 21).toFixed(2) });
           });
         };
-        const sag = () => { z.innerHTML = tempo === 0 ? (motor ? "Der Strom schwingt nicht, also steht auch <b>das Feld still</b>." : "Der Magnet steht: <b>keine Spannung</b>.") : motor ? "Das <b>Feld</b> wandert von Spule zu Spule und zieht den Magneten mit." : `Schneller drehen heißt <b>höhere und engere Wellen</b>.${tempo === 50 ? " Das ist der Takt der Steckdose." : ""}`; };
+        const sag = () => { z.innerHTML = tempo === 0 ? (motor ? "Der Strom schwingt nicht, also steht auch <b>das Feld still</b>." : "Der Magnet steht: <b>keine Spannung</b>.") : motor ? "Du schickst Strom hinein. Das <b>Feld</b> der Spulen wandert im Kreis und zieht den Magneten mit." : `Wind oder Wasser dreht den Magneten, <b>Strom kommt heraus</b>. Schneller heißt höhere und engere Wellen.`; };
         lauf(el, (t) => { ph += (t - vorher) * (tempo / 50) * 3.4; vorher = t; mal(); });
-        wahl(el, ["Generator", "Motor"], (i) => { motor = i; mal(); sag(); });
+        wahl(el, ["Generator", "Motor"], (i) => { motor = i; wer(); mal(); sag(); });
         regler(el, { name: "Drehzahl", min: 0, max: 50, schritt: 5, wert: 25, text: (w) => `${w}-mal pro Sekunde` }, (w) => { tempo = w; mal(); sag(); });
         zeile(el, "Stark verlangsamt gezeichnet. Der Magnet hat hier ein Polpaar, also einen Nord- und einen Südpol. Mit mehr Polpaaren reicht für denselben Takt eine kleinere Drehzahl.");
       },
