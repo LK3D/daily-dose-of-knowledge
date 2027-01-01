@@ -6,7 +6,7 @@ Jeden Tag ein Thema, von null weg erklärt, ab fünf Minuten. Mit kurzen Texten 
 
 - **60 Themen in acht Bereichen**, von Drehstrom über Käse bis zum Staatsvertrag. Beim ersten Start wählst du, was dich interessiert. Nachrichtenthemen lassen sich eigens ausschalten.
 - **Jeden Tag etwas Neues:** Unter „Heute“ wartet ein Thema, das noch nicht dran war. Alle anderen findest du unter „Themen“, mit Suche und Filter.
-- **So viel Zeit, wie du hast:** Große Themen sind in drei Teile geteilt, jeder klärt eine Frage in fünf Minuten. Du wählst, ob du einen, zwei oder alle drei liest. Was übrig bleibt, wartet auf dich. Derzeit gibt es das für Drehstrom, die anderen Themen folgen.
+- **So viel Zeit, wie du hast:** Große Themen sind in drei Teile geteilt, jeder klärt eine Frage in fünf Minuten. Du wählst, ob du einen, zwei oder alle drei liest. Was übrig bleibt, wartet auf dich. Derzeit gibt es das für die ersten elf Themen, die anderen folgen.
 - **Zum Anfassen:** Jedes Thema beginnt mit einer Schätzfrage, hat vier Grafiken zum Ziehen und Antippen und endet mit einer Quizfrage und einem Zuordnungsspiel.
 - **Fünf Designs:** Blister, Bauplan, Teletext, Plakat und Schulheft. Oder jeden Tag ein anderes.
 - **Ohne Internet:** Nach dem ersten Laden geht alles offline. Am Handy im Browsermenü „Zum Startbildschirm hinzufügen“ wählen.
