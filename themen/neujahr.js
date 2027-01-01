@@ -1,150 +1,279 @@
-import { $, $$, bild, zeile, regler, knopf, lauf, setze, tippbar, zahl, ruhig, T } from "../grafik.js";
+import { $, $$, bild, zeile, regler, wahl, lauf, setze, tippbar, grenze, zahl, T } from "../grafik.js";
 
 const MONATE = ["Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
-const heuer = new Date().getFullYear();
-
 export const karte = {
   id: "neujahr", kat: "geschichte", titel: "Warum beginnt das Jahr am 1. Jänner?", kurz: "Neujahr",
   deckel: `<rect x="34" y="34" width="132" height="146" rx="8" class="fp rand"/><path class="fa rand" d="M34 76V42a8 8 0 0 1 8-8H158a8 8 0 0 1 8 8V76Z"/><path class="lt sehrfett" d="M66 22V46M134 22V46"/><path class="fl" d="M88 100L112 90V160H98V108L88 112Z"/><path class="fc rand" d="M166 148V180H132Z"/>`,
 };
 
+/* ---- Bausteine, die in mehreren Bildern gleich aussehen ---- */
+// Punkt auf der Bahn: g in Grad im Uhrzeigersinn, 0 ist oben
+const ort = (cx, cy, r, g) => [cx + r * Math.sin((g * Math.PI) / 180), cy - r * Math.cos((g * Math.PI) / 180)];
+const xy = (cx, cy, r, g) => ort(cx, cy, r, g).map((v) => v.toFixed(1)).join(" ");
+const strecke = (cx, cy, r1, r2, g) => `M${xy(cx, cy, r1, g)}L${xy(cx, cy, r2, g)}`;
+const erde = (r = 14) => `<circle r="${r}" class="fb rand"/><path class="fp" d="M${-r * 0.55} ${-r * 0.5}Q${-r * 0.1} ${-r * 0.8} ${r * 0.25} ${-r * 0.45}Q${r * 0.1} ${-r * 0.1} ${-r * 0.2} 0Q${-r * 0.5} 0 ${-r * 0.55} ${-r * 0.5}ZM${r * 0.1} ${r * 0.2}Q${r * 0.6} ${r * 0.05} ${r * 0.55} ${r * 0.4}Q${r * 0.3} ${r * 0.8} ${r * 0.1} ${r * 0.2}Z"/>`;
+const sonne = (x, y, r = 20) => `<path class="lc dick" d="${Array.from({ length: 12 }, (_, i) => strecke(x, y, r + 4, r + 10, i * 30)).join("")}"/><circle cx="${x}" cy="${y}" r="${r}" class="fc rand"/>`;
+const bahn = (x, y, r, b = 13) => `<circle cx="${x}" cy="${y}" r="${r + b}" class="fd rand"/><circle cx="${x}" cy="${y}" r="${r - b}" class="fgp rand"/>`;
+const jahreszeiten = (x, y, r) => `${T(x, y - r + 38, "Winter", "klein mitte")}${T(x, y + r - 29, "Sommer", "klein mitte")}${T(x + r + 20, y + 4, "Frühling", "klein")}${T(x - r - 20, y + 4, "Herbst", "klein ende")}`;
+const blatt = (x, y, b, h, id) => `<rect x="${x}" y="${y}" width="${b}" height="${h}" rx="7" class="fp rand"/><path class="fa rand" d="M${x} ${y + h * 0.28}V${y + 7}a7 7 0 0 1 7 -7H${x + b - 7}a7 7 0 0 1 7 7V${y + h * 0.28}Z"/><text id="${id}t" x="${x + b / 2}" y="${y + h * 0.66}" class="gross mitte"></text><text id="${id}m" x="${x + b / 2}" y="${y + h * 0.89}" class="klein mitte"></text>`;
+// Neujahr im islamischen Kalender, gerechnet mit dem üblichen Rechenkalender (30 Jahre mit 11 Schalttagen)
+const mondjahr = (h) => new Date((1948439.5 + (h - 1) * 354 + Math.floor((3 + 11 * h) / 30) - 2440587.5) * 864e5);
+const imJahr = (d) => ((d - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5 / 365.25) * 360;
+
 export default {
-  einstieg: "Mitten im Winter, kein besonderer Sonnenstand, keine Ernte. Dass das Jahr gerade am 1. Jänner anfängt, haben wir römischen Beamten zu verdanken.",
-  schaetz: { f: "1582 ließ der Papst Kalendertage ersatzlos streichen. Wie viele waren es?", min: 0, max: 60, schritt: 1, r: 10, e: "Tage", w: "Auf den 4. Oktober folgte gleich der 15. Der alte Kalender ging pro Jahr nur elf Minuten falsch, aber das summiert sich." },
-  schritte: [
+  einstieg: "Die Erde dreht Runde um Runde um die Sonne, ganz ohne Anfang und Ende. Trotzdem knallt es genau am 1. Jänner. Wer hat das so festgelegt?",
+  schaetz: { f: "1582 ließ der Papst Kalendertage ersatzlos streichen. Wie viele waren es?", min: 0, max: 60, schritt: 1, r: 10, e: "Tage", w: "Auf den 4. Oktober folgte gleich der 15. Warum das nötig war, erfährst du in Teil 2." },
+  teile: [
     {
-      h: "Früher begann das Jahr im März",
-      t: ["Im alten Rom startete das Jahr im Frühling, mit dem März. Vier Monatsnamen verraten das bis heute: Septem, octo, novem und decem heißen auf Latein sieben, acht, neun und zehn.",
-        "Der September war also wirklich der siebte Monat und der Dezember der zehnte. Seit das Jahr im Jänner beginnt, stimmen die Namen nicht mehr."],
-      g(el) {
-        const cx = 170, cy = 118, um = (r, g) => [cx + r * Math.cos((g * Math.PI) / 180), cy + r * Math.sin((g * Math.PI) / 180)].map((x) => x.toFixed(1)).join(" ");
-        const alt = [["septem", 7], ["octo", 8], ["novem", 9], ["decem", 10]];
-        const s = bild(el, 340, 236, "Jahresrad mit zwölf Monaten, der Jahresanfang lässt sich verschieben", `${MONATE.map((m, i) => {
-          const g = i * 30 - 90, [x, y] = um(89, g).split(" ").map(Number), [u, v] = um(66, g).split(" ").map(Number);
-          return `<g class="m" aria-label="Jahr beginnt im ${m}"><path d="M${um(49, g - 15)}L${um(106, g - 15)}A106 106 0 0 1 ${um(106, g + 15)}L${um(49, g + 15)}A49 49 0 0 0 ${um(49, g - 15)}Z"/><text x="${x}" y="${y + 6}" class="mittel mitte fett"></text>${T(u, v + 4, m.slice(0, 3), "klein mitte")}</g>`;
-        }).join("")}<g id="z"><path class="fl" d="M-9 -119H9L0 -105Z"/></g>${alt.map(([w, n], i) => T(cx, 96 + i * 17, `${w} ${n}`, "klein mitte")).join("")}`);
-        const z = zeile(el), teile = $$(s, ".m");
-        const nimm = (a) => {
-          const passt = a === 2;
-          teile.forEach((g, i) => {
-            const n = ((i - a + 12) % 12) + 1, k = i >= 8 ? "a" : i === a ? "c" : "d", auf = k === "d" ? "" : `auf${k}`;
-            setze(g.children[0], { class: `f${k} rand` });
-            g.children[1].textContent = n; setze(g.children[1], { class: `mittel mitte fett ${auf}` }); setze(g.children[2], { class: `klein mitte ${auf}` });
-          });
-          setze($(s, "#z"), { transform: `translate(${cx} ${cy}) rotate(${a * 30})` });
-          z.innerHTML = passt ? "<b>Passt!</b> Mit dem Start im März ist der September der siebte Monat und der Dezember der zehnte." : `Start im ${MONATE[a]}: Der September ist Nummer <b>${((8 - a + 12) % 12) + 1}</b>, sein Name sagt aber sieben.`;
-        };
-        tippbar(s, ".m", nimm); nimm(0);
-        zeile(el, "Tipp auf den Monat, mit dem das Jahr beginnen soll. Wann passen die Zahlen zu den Namen in der Mitte?");
-      },
+      titel: "Warum beginnt das Jahr gerade im Jänner?",
+      schritte: [
+        {
+          h: "Eine Runde hat keinen Anfang",
+          t: ["Ein Jahr ist eine Runde der Erde um die Sonne. Stell dir eine Laufbahn im Kreis vor, auf der niemand eine Startlinie gemalt hat. Der Läufer rennt einfach immer weiter.",
+            "Am Himmel gibt es also keinen Punkt, an dem ein neues Jahr beginnt. Irgendjemand muss die Linie hinmalen. Wohin, ist der Erde egal. Die Runde bleibt gleich lang, und die Jahreszeiten bleiben, wo sie sind."],
+          g(el) {
+            const s = bild(el, 340, 222, "Die Erde läuft auf einer runden Bahn um die Sonne, die Startlinie lässt sich verschieben", `${bahn(170, 111, 84)}${sonne(170, 111, 17)}${jahreszeiten(170, 111, 84)}<path id="l" class="la sehrfett"/><g id="e">${erde(12)}</g>`);
+            const z = zeile(el);
+            lauf(el, (t) => setze($(s, "#e"), { transform: `translate(${xy(170, 111, 84, 40 + t * 22)})` }));
+            regler(el, { name: "Startlinie", min: 0, max: 11, wert: 0, text: (w) => `1. ${MONATE[w]}` }, (w) => { setze($(s, "#l"), { d: strecke(170, 111, 68, 100, w * 30) }); z.innerHTML = `Neujahr am <b>1. ${MONATE[w]}</b>: Die Runde dauert trotzdem gleich lang.`; });
+            zeile(el, "Nicht im richtigen Größenverhältnis. Jahreszeiten wie bei uns auf der Nordhalbkugel.");
+          },
+        },
+        {
+          h: "Die erste Linie lag im März",
+          t: ["Unser Kalender kommt von den alten Römern. Ihre Startlinie lag zuerst im März, im Frühling. Den Beweis sprichst du jedes Jahr aus, ohne es zu merken.",
+            "Septem heißt auf Latein sieben, octo acht, novem neun und decem zehn. Der September war also der siebte Monat und der Dezember der zehnte. Heute passt das nicht mehr, weil später jemand die Linie verschoben hat. Die Namen sind geblieben."],
+          g(el) {
+            const cx = 170, cy = 120, alt = [["septem", 7], ["octo", 8], ["novem", 9], ["decem", 10]];
+            const s = bild(el, 340, 240, "Bahn mit zwölf Monaten, die Startlinie lässt sich verschieben", `${MONATE.map((m, i) => { const a = i * 30, b = a + 30, [x, y] = ort(cx, cy, 92, a + 15), [u, v] = ort(cx, cy, 69, a + 15); return `<g class="m" aria-label="Jahr beginnt im ${m}"><path d="M${xy(cx, cy, 52, a)}L${xy(cx, cy, 110, a)}A110 110 0 0 1 ${xy(cx, cy, 110, b)}L${xy(cx, cy, 52, b)}A52 52 0 0 0 ${xy(cx, cy, 52, a)}Z" class="${i > 7 ? "fc" : "fd"} rand"/><text x="${x}" y="${y + 6}" class="mittel mitte fett ${i > 7 ? "aufc" : ""}"></text>${T(u, v + 4, m.slice(0, 3), `klein mitte ${i > 7 ? "aufc" : ""}`)}</g>`; }).join("")}<path id="l" class="la sehrfett"/>${alt.map(([w, n], i) => T(cx, 99 + i * 17, `${w} ${n}`, "klein mitte")).join("")}`);
+            const z = zeile(el), nimm = (a) => {
+              $$(s, ".m").forEach((g, i) => { g.children[1].textContent = ((i - a + 12) % 12) + 1; });
+              setze($(s, "#l"), { d: strecke(cx, cy, 48, 116, a * 30) });
+              z.innerHTML = a === 2 ? "<b>Passt!</b> Mit dem Start im März ist der September Nummer 7 und der Dezember Nummer 10." : `Start im ${MONATE[a]}: Der September ist Nummer <b>${((8 - a + 12) % 12) + 1}</b>, sein Name sagt aber sieben.`;
+            };
+            tippbar(s, ".m", nimm); nimm(0);
+            zeile(el, "Tipp auf den Monat, mit dem das Jahr beginnen soll. Wann passen die Zahlen zu den Namen in der Mitte?");
+          },
+        },
+        {
+          h: "Neue Chefs, neues Jahr",
+          t: ["Rom wurde von zwei gewählten Chefs regiert, den <b>Konsuln</b>. Nach einem Jahr war für sie Schluss, dann kamen zwei neue.",
+            "Unsere Jahreszahlen gab es damals noch nicht. Man sagte einfach: das Jahr, in dem Marcus und Titus Konsuln waren. Ein neues Jahr begann also an dem Tag, an dem die Neuen anfingen. Ihr erster Arbeitstag war die Startlinie."],
+          g(el) {
+            const P = [["Marcus", "Titus"], ["Gaius", "Lucius"], ["Quintus", "Publius"], ["Aulus", "Sextus"]];
+            const mann = (x) => `<g transform="translate(${x} 0)"><path class="fp rand" d="M-34 150C-36 100 -24 82 0 82S36 100 34 150Z"/><path class="toga" d="M-22 90C-6 96 20 118 30 150H8C0 124 -14 108 -30 104Z"/><circle cy="58" r="21" class="fp rand"/><path class="lt dick" d="M-7 57V59M7 57V59M-7 68Q0 73 7 68"/><path class="haar fl"/></g>`;
+            const haar = ["M-21 56C-24 28 24 28 21 56C12 42 -12 42 -21 56Z", "M-22 58C-28 34 -8 28 0 34C10 26 28 36 22 58C18 46 6 46 0 42C-6 48 -18 46 -22 58Z", "M-21 52C-20 38 -12 34 -8 36C-10 42 -16 46 -21 52ZM21 52C20 38 12 34 8 36C10 42 16 46 21 52Z", "M-21 50C-18 30 18 30 21 50L14 44L8 48L0 43L-8 48L-14 44Z"];
+            const s = bild(el, 340, 216, "Zwei Konsuln, darunter eine Tafel mit dem Namen des Jahres", `${mann(108)}${mann(232)}<rect x="30" y="150" width="280" height="62" rx="5" class="fd rand"/>${T(170, 172, "das Jahr von", "klein mitte")}<text id="n" x="170" y="198" class="mittel mitte fett"></text>`);
+            const z = zeile(el);
+            regler(el, { name: "Amtsjahr", min: 1, max: 4, wert: 1, text: (w) => w }, (w) => {
+              $$(s, ".haar").forEach((h, i) => setze(h, { d: haar[(w * 2 + i * 3 + 1) % 4] })); $$(s, ".toga").forEach((t) => setze(t, { class: `f${"abca"[w - 1]} rand toga` }));
+              $(s, "#n").textContent = `${P[w - 1][0]} und ${P[w - 1][1]}`; z.innerHTML = w === 1 ? "Die beiden regieren ein Jahr lang. <b>Nach ihnen heißt es auch.</b>" : "Neue Konsuln treten an, also <b>beginnt ein neues Jahr</b>.";
+            });
+            zeile(el, "Die Namen sind nur Beispiele.");
+          },
+        },
+        {
+          h: "Ein Krieg verschiebt die Linie",
+          t: ["153 vor Christus gab es einen Aufstand in Spanien. Ein neuer Konsul sollte mit dem Heer hin. Der Weg war weit, und sein Amt begann erst im März. Das wäre zu spät gewesen.",
+            "Also ließ man die Konsuln einfach früher anfangen, schon am 1. Jänner. Und weil mit ihnen das Jahr begann, rutschte der Jahresanfang mit. Ursache war der Krieg, Neujahr im Jänner nur die Folge."],
+          g(el) {
+            const weg = Array.from({ length: 31 }, (_, i) => [180 + 120 * Math.cos((i * Math.PI) / 30), 148 - 92 * Math.sin((i * Math.PI) / 30)]);
+            const L = weg.slice(1).map((p, i) => Math.hypot(p[0] - weg[i][0], p[1] - weg[i][1])), ges = L.reduce((a, b) => a + b);
+            const auf = (q) => { let d = Math.min(1, Math.max(0, q)) * ges; for (let i = 0; i < L.length; i++) { if (d <= L[i] + 1e-6) return weg[i].map((v, k) => v + ((weg[i + 1][k] - v) * d) / L[i]); d -= L[i]; } return weg.at(-1); };
+            const helm = (k) => `<path class="f${k} rand" d="M-15 -14C-12 -32 12 -32 15 -14L9 -14C6 -22 -6 -22 -9 -14Z"/><path class="fp rand" d="M-12 11V-3C-12 -18 12 -18 12 -3V11L5 13V1H-5V13Z"/>`;
+            const s = bild(el, 340, 196, "Weg von Rom nach Spanien mit zwei Heeren", `<path class="ld sehrfett" d="M${weg.map((p) => p.map((v) => v.toFixed(1)).join(" ")).join("L")}"/><circle cx="300" cy="148" r="9" class="fl"/><circle cx="60" cy="148" r="9" class="fl"/>${T(300, 180, "Rom", "mitte fett")}${T(60, 180, "Spanien", "mitte fett")}<g id="b">${helm("b")}</g><g id="a">${helm("a")}</g>`);
+            const z = zeile(el);
+            regler(el, { name: "Monat", min: 0, max: 5, schritt: 0.5, wert: 1, text: (w) => `${w % 1 ? "Mitte" : "Anfang"} ${MONATE[Math.floor(w)]}` }, (w) => {
+              const a = auf(w / 2.5), b = auf((w - 2.5) / 2.5), neben = (q) => 13 * Math.abs(1 - 2 * grenze(q, 0, 1)); setze($(s, "#a"), { transform: `translate(${(a[0] - neben(w / 2.5)).toFixed(1)} ${a[1].toFixed(1)})` }); setze($(s, "#b"), { transform: `translate(${(b[0] + neben((w - 2.5) / 2.5)).toFixed(1)} ${b[1].toFixed(1)})` });
+              z.innerHTML = w === 0 ? "Beide stehen noch in Rom. Einer darf <b>gleich los</b>, der andere erst im März." : w < 2.5 ? "Wer im <b>Jänner</b> starten darf, ist schon unterwegs. Der andere wartet noch in Rom." : w < 5 ? "Der frühe Starter ist <b>da</b>. Wer erst im März beginnt, ist noch nicht dort." : "Erst jetzt sind <b>beide</b> da.";
+            });
+            zeile(el, "Nur ein Sinnbild. Wie lange der Marsch wirklich dauerte, zeigt es nicht.");
+          },
+        },
+        {
+          h: "Warum es beim Jänner blieb",
+          t: ["Als Julius Caesar später den Kalender neu ordnete, behielt er den 1. Jänner als Start bei. Trotzdem malten viele Länder im Mittelalter ihre eigene Linie, zum Beispiel zu Weihnachten oder im März.",
+            "Das war mühsam: Derselbe Tag gehörte hier schon zum neuen Jahr und dort noch zum alten. Ab dem 16. Jahrhundert setzte sich der 1. Jänner durch. Nicht, weil er richtiger ist, sondern weil eine gemeinsame Linie praktisch ist."],
+          g(el) {
+            const x = [60, 170, 280], beginn = [[5, "Weihnachten"], [12, "1. Jänner"], [95, "25. März"]];
+            const turm = (i) => `<path class="f${"cba"[i]} rand" d="M${x[i] - 30} 58L${x[i]} 16L${x[i] + 30} 58Z"/><path class="fp rand" d="M${x[i] - 42} 58H${x[i] + 42}V146H${x[i] - 42}Z"/><path class="fd rand" d="M${x[i] - 11} 146V122a11 11 0 0 1 22 0V146Z"/><text id="j${i}" x="${x[i]}" y="92" class="gross mitte"></text>${T(x[i], 166, "Neujahr:", "klein mitte")}${T(x[i], 182, beginn[i][1], "klein mitte fett")}`;
+            const s = bild(el, 340, 190, "Drei Städte mit verschiedenem Jahresbeginn zeigen verschiedene Jahreszahlen", `<path class="lt" d="M4 146H336"/>${[0, 1, 2].map(turm).join("")}`);
+            const z = zeile(el), tag = (w) => new Date(Date.UTC(1499, 11, 20 + w));
+            regler(el, { name: "Datum", min: 0, max: 100, schritt: 5, wert: 40, text: (w) => `${tag(w).getUTCDate()}. ${MONATE[tag(w).getUTCMonth()]}` }, (w) => {
+              const n = beginn.filter(([b], i) => { const neu = w >= b; $(s, `#j${i}`).textContent = neu ? 1500 : 1499; return neu; }).length;
+              z.innerHTML = n === 0 ? "Noch sind sich alle einig." : n === 3 ? "Jetzt schreiben wieder alle <b>dieselbe Jahreszahl</b>." : "Derselbe Tag, aber <b>zwei verschiedene Jahreszahlen</b>.";
+            });
+            zeile(el, "Drei erfundene Städte. Solche Jahresanfänge gab es aber wirklich.");
+          },
+        },
+      ],
+      merk: "Ein Jahr ist eine Runde ohne Anfang, die Startlinie ziehen Menschen. Die Römer zogen sie am 1. Jänner, weil ihre neuen Chefs wegen eines Krieges früher anfangen mussten.",
+      frage: { f: "Angenommen, alle Länder feiern Neujahr ab sofort am 1. Juni. Was ändert sich an den Jahreszeiten?", a: ["Der Sommer kommt später", "Der Winter wird kürzer", "Gar nichts"], r: 2, w: "Die Erde läuft ihre Runde wie bisher. Nur die Startlinie ist woanders, also zählen wir die Jahre ab einem anderen Tag." },
     },
     {
-      h: "Ein Krieg verschiebt den Anfang",
-      t: ["In Rom begann das Jahr mit dem Amtsantritt der beiden Konsuln. 153 vor Christus gab es einen Aufstand in Spanien, und der neue Konsul sollte rechtzeitig zum Feldzug bereit sein. Also trat er schon am 1. Jänner an statt im März.",
-        "Dabei blieb es, aber nicht überall. Im Mittelalter feierten manche Länder Neujahr zu Ostern oder zu Weihnachten. Endgültig setzte sich der 1. Jänner erst ab dem 16. Jahrhundert durch."],
-      g(el) {
-        const p = [["153 v. Chr.", "Die Konsuln treten erstmals am 1. Jänner an.", "1.", "Jänner"], ["45 v. Chr.", "Caesars neuer Kalender startet, mit dem 1. Jänner als Jahresbeginn.", "1.", "Jänner"], ["Mittelalter", "Je nach Land beginnt das Jahr zu Ostern, zu Weihnachten oder im März.", "?", "je nach Land"], ["1564", "Bis dahin beginnt das Jahr in Frankreich noch zu Ostern.", "?", "Ostern"], ["1582", "Papst Gregor XIII. reformiert den Kalender.", "1.", "Jänner"]];
-        const x = (i) => 30 + i * 70, ei = (k) => `<path class="f${k} rand" d="M0 -34C16 -34 26 -8 26 6a26 26 0 0 1 -52 0C-26 -8 -16 -34 0 -34Z"/><path class="lt dick" d="M-24 -4L-14 -12L-5 -4L5 -12L14 -4L24 -10M-24 14Q0 22 24 14"/>`;
-        const szene = [
-          `<path class="fa rand" d="M-44 -4C-40 -62 40 -62 44 -4L30 -8C24 -40 -24 -40 -30 -8Z"/><path class="fc rand" d="M-32 40V4C-32 -36 32 -36 32 4V40L16 46V14H8V22H-8V14H-16V46Z"/><path class="lt" d="M-32 4H-16M16 4H32"/>`,
-          `<path class="fc rand" d="M-56 -22L0 -52L56 -22Z"/><rect x="-52" y="-22" width="104" height="9" class="fp rand"/>${[-42, -18, 6, 30].map((q) => `<path class="fd rand" d="M${q} -13H${q + 12}V34H${q}Z"/><path class="lt" d="M${q + 4} -9V30M${q + 8} -9V30"/>`).join("")}<path class="fp rand" d="M-58 34H58V41H-58ZM-64 41H64V48H-64Z"/>`,
-          `<g transform="translate(-34 2)"><rect x="-6" y="32" width="12" height="14" class="fl"/><path class="fb rand" d="M0 -52L18 -26H10L25 -2H15L32 32H-32L-15 -2H-25L-10 -26H-18Z"/><circle cx="-4" cy="-12" r="4" class="fc rand voll"/><circle cx="8" cy="10" r="4" class="fa rand voll"/><circle cx="-12" cy="18" r="4" class="fc rand voll"/></g><g transform="translate(38 16)">${ei("a")}</g>`,
-          `<g transform="translate(0 16)">${ei("a")}</g><path class="fc rand" d="M-24 -20L-30 -50L-13 -36L0 -56L13 -36L30 -50L24 -20Z"/>`,
-          `<path class="fp rand" d="M-32 34C-38 -4 -22 -34 0 -54C22 -34 38 -4 32 34Z"/><path class="fc rand" d="M-6 -46V34H6V-46L0 -54Z"/><path class="fc rand" d="M-33 8H33V18H-33Z"/><path class="fa rand" d="M-35 34H35V46H-35Z"/>`];
-        const s = bild(el, 340, 196, "Bild zur jeweiligen Zeit, Kalenderblatt mit dem Jahresbeginn und Zeitleiste", `
-          ${szene.map((g) => `<g class="sz" transform="translate(98 60)">${g}</g>`).join("")}
-          <rect x="196" y="16" width="112" height="94" rx="8" class="fp rand"/><path class="fa rand" d="M196 40V24a8 8 0 0 1 8 -8H300a8 8 0 0 1 8 8V40Z"/><path class="lt fett" d="M224 10V24M280 10V24"/><text id="a" x="252" y="74" class="gross mitte"></text><text id="b" x="252" y="98" class="mitte"></text>
-          <path class="lt" d="M10 156H330"/>${p.map((_, i) => `<circle cx="${x(i)}" cy="156" r="9" class="fd rand punkt"/>`).join("")}<path id="z" class="fa voll" d="M-9 -26H9L0 -12Z"/>${T(10, 188, "153 v. Chr.", "klein")}${T(310, 188, "1582", "klein mitte")}`);
-        const z = zeile(el);
-        regler(el, { name: "Zeitreise", min: 0, max: 4, wert: 0, text: (i) => p[i][0] }, (i) => {
-          $$(s, ".punkt").forEach((c, j) => c.setAttribute("class", `${j <= i ? "fa" : "fd"} rand punkt`));
-          $$(s, ".sz").forEach((g, j) => setze(g, { opacity: j === i ? 1 : 0 }));
-          $(s, "#a").textContent = p[i][2]; $(s, "#b").textContent = p[i][3];
-          setze($(s, "#z"), { transform: `translate(${x(i)} 156)` });
-          z.innerHTML = `<b>${p[i][0]}:</b> ${p[i][1]}`;
-        });
-      },
+      titel: "Wozu gibt es Schaltjahre?",
+      schritte: [
+        {
+          h: "Tag und Jahr sind zwei verschiedene Dinge",
+          t: ["In Teil 1 war das Jahr eine Runde um die Sonne. Die Erde macht aber zwei Bewegungen gleichzeitig. Sie dreht sich um sich selbst wie ein Kreisel, das ist ein Tag. Und sie läuft ihre Runde, das ist ein Jahr.",
+            "Die beiden haben nichts miteinander zu tun. Warum sollte die Runde also genau dann fertig sein, wenn gerade ein Tag zu Ende geht? Ist sie auch nicht. Und das ist das Problem mit dem Kalender."],
+          g(el) {
+            const s = bild(el, 340, 214, "Die Erde dreht sich um sich selbst oder läuft um die Sonne", `<circle cx="170" cy="107" r="84" class="ld"/>${sonne(170, 107, 24)}<path id="l" class="la sehrfett" d="${strecke(170, 107, 70, 98, 0)}"/><g id="e"><g id="d">${erde(18)}<path class="fa rand voll" d="M-5 -18V-26L0 -32L5 -26V-18Z"/></g></g>`);
+            const z = zeile(el);
+            let was = 0, start = null;
+            const mal = (t) => { start ??= t; const q = t - start; setze($(s, "#e"), { transform: `translate(${xy(170, 107, 84, was ? 90 + q * 45 : 90)})` }); setze($(s, "#d"), { transform: `rotate(${was ? 0 : (q * 60 - 90) % 360})` }); };
+            lauf(el, mal);
+            wahl(el, ["Ein Tag", "Ein Jahr"], (i) => { was = i; start = null; z.innerHTML = i ? "Die Erde <b>läuft</b> einmal um die Sonne herum: ein Jahr." : "Die Erde <b>dreht sich</b> einmal. Das kleine Haus schaut einmal zur Sonne und einmal weg: ein Tag."; });
+            zeile(el, "Hier einzeln gezeigt. In Wirklichkeit passiert beides zugleich.");
+          },
+        },
+        {
+          h: "Zu Silvester fehlt noch ein Stück",
+          t: ["Nach 365 Tagen sagt der Kalender: Prosit Neujahr. Die Erde ist da aber noch nicht über der Startlinie. Sie braucht noch knapp sechs Stunden, also ungefähr einen Vierteltag.",
+            "Ein Vierteltag klingt harmlos. Aber der Kalender wartet nicht, er beginnt sofort mit dem nächsten Jahr. Darum kommt jedes Mal wieder ein Viertel dazu. Nach vier Jahren liegt die Erde schon einen ganzen Tag zurück."],
+          g(el) {
+            const s = bild(el, 340, 150, "Zielgerade: Die Erde liegt hinter der Startlinie zurück", `<g class="zu"></g><rect x="-10" y="52" width="360" height="56" class="fd rand"/><g id="v"></g><path class="la sehrfett" d="M296 44V116"/>${T(296, 34, "Startlinie", "klein mitte fett")}<g id="e">${erde(20)}</g><text id="t" x="196" y="138" class="mitte fett"></text>`);
+            const z = zeile(el), w4 = ["", "¼", "½", "¾", "1"];
+            regler(el, { name: "Vergangene Jahre", min: 0, max: 4, wert: 1, text: (w) => w }, (w) => {
+              $(s, "#v").innerHTML = Array.from({ length: w }, (_, i) => `<rect x="${246 - i * 50}" y="58" width="50" height="44" class="fc rand"/>${T(271 - i * 50, 86, "¼", "mittel mitte aufc")}`).join("");
+              setze($(s, "#e"), { transform: `translate(${296 - w * 50 - (w ? 22 : 0)} 80)` }); $(s, "#t").textContent = w ? `es fehlt ${w4[w]} Tag` : "";
+              z.innerHTML = w === 0 ? "Kalender und Erde starten <b>gemeinsam</b>." : w === 4 ? "Nach vier Jahren fehlt <b>ein ganzer Tag</b>." : `Der Kalender feiert schon, die Erde braucht noch <b>${["", "einen Vierteltag", "einen halben Tag", "drei Vierteltage"][w]}</b>.`;
+            });
+          },
+        },
+        {
+          h: "Sonst wäre Neujahr irgendwann im Sommer",
+          t: ["Na und, könnte man sagen. In einem Menschenleben merkt man davon auch wenig. Aber der Fehler hört nie auf.",
+            "Ohne Gegenmittel käme der 1. Jänner jedes Jahr ein bisschen zu früh. Erst läge er im Herbst und nach rund 750 Jahren mitten im Sommer. Kein Bauer könnte sich mehr darauf verlassen, dass im April Frühling ist."],
+          g(el) {
+            const s = bild(el, 340, 214, "Ein Baum in der jeweiligen Jahreszeit, daneben das Kalenderblatt 1. Jänner", `<g id="b"></g><path id="g" class="rand" d="M6 186H334V208H6Z"/><path class="fl" d="M106 188L112 128L82 96L88 92L114 116L116 78H123L124 112L150 88L156 93L128 128L134 188Z"/><g id="v"></g>${blatt(226, 50, 88, 104, "k")}`);
+            const z = zeile(el), krone = [[120, 62, 34], [84, 86, 30], [156, 86, 30], [102, 44, 24], [140, 44, 24]], P = [[96, 50], [124, 36], [150, 58], [76, 84], [110, 76], [142, 84], [168, 90], [122, 62]];
+            $(s, "#kt").textContent = "1."; $(s, "#km").textContent = "Jänner";
+            regler(el, { name: "Jahre ohne Schalttag", min: 0, max: 1500, schritt: 50, wert: 0, text: (w) => zahl(w) }, (w) => {
+              const d = new Date(Date.UTC(2001, 0, 1) - Math.round(w * 0.2422) * 864e5), m = d.getUTCMonth(), q = m === 11 || m < 2 ? 0 : m < 5 ? 1 : m < 8 ? 2 : 3;
+              $(s, "#b").innerHTML = q ? krone.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" class="f${["", "p", "b", "c"][q]} ${q === 1 ? "rand" : ""}"/>`).join("") : "";
+              $(s, "#v").innerHTML = q === 0 ? [[30, 40], [70, 20], [60, 130], [170, 30], [196, 110], [150, 150], [24, 160]].map(([x, y]) => `<path class="lb dick" d="M${x - 6} ${y}H${x + 6}M${x - 3} ${y - 5}L${x + 3} ${y + 5}M${x + 3} ${y - 5}L${x - 3} ${y + 5}"/>`).join("") : q === 3 ? [[40, 150], [66, 178], [170, 160], [196, 180], [90, 166]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="8" ry="5" class="fc rand voll" transform="rotate(${x % 60} ${x} ${y})"/>`).join("") : P.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${q === 1 ? 5 : 7}" class="f${q === 1 ? "c" : "a"} rand voll"/>`).join("");
+              setze($(s, "#g"), { class: `f${q ? "d" : "p"} rand` });
+              z.innerHTML = w === 0 ? "Der 1. Jänner liegt <b>mitten im Winter</b>, wie wir es kennen." : `Der Kalender sagt 1. Jänner, draußen ist es wie am <b>${d.getUTCDate()}. ${MONATE[m]}</b>.`;
+            });
+            zeile(el, "Eigene Rechnung: Ohne Schalttag verrutscht der Kalender um 0,2422 Tage pro Jahr.");
+          },
+        },
+        {
+          h: "Ein Tag Pause, und alles passt wieder",
+          t: ["Die Lösung ist verblüffend einfach. Sobald vier Vierteltage beisammen sind, legt der Kalender einen Tag Pause ein und lässt die Erde aufholen.",
+            "Dieser zusätzliche Tag ist der 29. Februar, der <b>Schalttag</b>. Das Jahr hat dann 366 Tage und heißt <b>Schaltjahr</b>. Caesar hat diese Regel eingeführt. Der Schalttag ist also kein Geschenk, sondern die Summe der vier kleinen Stücke, die vorher gefehlt haben."],
+          g(el) {
+            const s = bild(el, 340, 196, "Zielgerade mit und ohne Schalttag", `<g class="zu"></g><rect x="-10" y="112" width="360" height="52" class="fd rand"/><g id="v"></g><path class="la sehrfett" d="M312 104V172"/><g id="e">${erde(18)}</g><g id="p">${blatt(20, 8, 72, 84, "k")}</g><text id="t" x="308" y="190" class="klein ende"></text>`);
+            const z = zeile(el); let mit = 1, j = 3;
+            $(s, "#kt").textContent = "29."; $(s, "#km").textContent = "Februar";
+            const mal = () => {
+              const n = mit ? j % 4 : j, B = 21, pause = mit && j > 0 && j % 4 === 0;
+              $(s, "#v").innerHTML = Array.from({ length: n }, (_, i) => `<rect x="${312 - (i + 1) * B}" y="118" width="${B}" height="40" class="fc rand"/>`).join("");
+              setze($(s, "#e"), { transform: `translate(${312 - n * B - (n ? 20 : 0)} 138)` }); setze($(s, "#p"), { opacity: pause ? 1 : 0 });
+              $(s, "#t").textContent = n ? `${n} ${n === 1 ? "Vierteltag fehlt" : "Vierteltage fehlen"}` : "";
+              z.innerHTML = pause ? "<b>Schalttag.</b> Der Kalender wartet einen Tag, die Erde holt auf." : mit ? (n ? "Die Stücke sammeln sich an. <b>Höchstens bis vier</b>, dann kommt die Pause." : "Kalender und Erde starten <b>gemeinsam</b>.") : n > 3 ? "Ohne Schalttag wird der Rückstand <b>immer größer</b>." : "Am Anfang fällt es <b>kaum auf</b>.";
+            };
+            wahl(el, ["Mit Schalttag", "Ohne"], (i) => { mit = !i; mal(); });
+            regler(el, { name: "Vergangene Jahre", min: 0, max: 12, wert: 3, text: (w) => w }, (w) => { j = w; mal(); });
+            zeile(el, "Jedes Kästchen ist ein Vierteltag.");
+          },
+        },
+        {
+          h: "Ganz genau ist es kein Viertel",
+          t: ["Eigentlich fehlen pro Jahr nicht sechs Stunden, sondern elf Minuten weniger. Die Pause ist also eine Spur zu lang. Nach vielen Jahrhunderten hinkte der Kalender dadurch zehn Tage nach. Papst Gregor ließ sie 1582 einfach überspringen.",
+            "Seither lässt man ab und zu einen Schalttag aus, und zwar in den vollen Hunderterjahren. Nur jedes vierte davon behält ihn. 2000 war ein Schaltjahr, 2100 wird keines sein."],
+          g(el) {
+            const J = [1800, 1900, 2000, 2100, 2200, 2300, 2400, 2500];
+            const s = bild(el, 340, 196, "Acht Kalenderblätter für volle Hunderterjahre, nur zwei haben einen 29. Februar", J.map((j, i) => { const x = 8 + (i % 4) * 83, y = 6 + Math.floor(i / 4) * 96, ja = j % 400 === 0; return `<g class="b" aria-label="${j}"><rect x="${x}" y="${y}" width="74" height="86" rx="7"/><path class="fa rand" d="M${x} ${y + 24}V${y + 7}a7 7 0 0 1 7 -7H${x + 67}a7 7 0 0 1 7 7V${y + 24}Z"/>${T(x + 37, y + 17, j, "mitte fett aufa")}<g opacity="${ja ? 1 : 0.18}">${T(x + 37, y + 56, "29.", "gross mitte")}${T(x + 37, y + 75, "Februar", "klein mitte")}</g>${ja ? "" : `<path class="la fett" d="M${x + 14} ${y + 74}L${x + 60} ${y + 36}"/>`}</g>`; }).join(""));
+            const z = zeile(el), nimm = (i) => { $$(s, ".b").forEach((g, k) => setze(g.children[0], { class: `f${k === i ? "d" : "p"} rand ${k === i ? "dick" : ""}` })); z.innerHTML = J[i] % 400 ? `<b>${J[i]}</b> lässt sich nicht durch 400 teilen: Der Schalttag fällt aus.` : `<b>${J[i]}</b> lässt sich durch 400 teilen: Der Schalttag bleibt.`; };
+            tippbar(s, ".b", nimm); nimm(3);
+            zeile(el, "Tipp die Jahre an. In allen anderen Jahren gilt: durch 4 teilbar heißt Schaltjahr.");
+          },
+        },
+      ],
+      merk: "Die Erde braucht für ihre Runde 365 Tage und knapp einen Vierteltag. Alle vier Jahre holt ein Schalttag das Fehlende nach, damit Kalender und Jahreszeiten zusammenbleiben.",
+      frage: { f: "Auf einem erfundenen Planeten dauert ein Jahr 100 Tage und genau einen halben. Wie oft braucht man dort einen Schalttag?", a: ["Jedes Jahr", "Alle zwei Jahre", "Alle vier Jahre"], r: 1, w: "Jedes Jahr fehlt ein halber Tag. Nach zwei Jahren ist ein ganzer beisammen, den man einschieben kann. Alle vier Jahre stimmt nur, wenn es Viertel sind." },
     },
     {
-      h: "Elf Minuten zu viel",
-      t: ["Caesars Kalender hatte 365 Tage und alle vier Jahre einen Schalttag, im Schnitt also 365,25 Tage. Von Frühlingsbeginn zu Frühlingsbeginn dauert es aber nur rund 365,2422 Tage. Das sind elf Minuten weniger.",
-        "Klingt harmlos, summiert sich aber. Um 1580 kam der Frühling schon zehn Tage zu früh. Papst Gregor XIII. ließ deshalb zehn Tage streichen: Auf den 4. Oktober 1582 folgte gleich der 15."],
-      g(el) {
-        const blatt = (y, k, von) => Array.from({ length: 14 }, (_, i) => `<g class="${k}"><rect x="${10 + i * 23}" y="${y}" width="21" height="32" rx="3" class="fd rand"/>${T(20.5 + i * 23, y + 21, von + i, "klein mitte")}</g>`).join("");
-        const s = bild(el, 340, 226, "Frühlingsblume wandert über die Kalenderblätter im März, darunter der Oktober 1582", `
-          <path class="fd" d="M4 96C50 58 92 62 130 84C176 50 236 50 270 80C296 66 320 70 336 80V96Z"/><path class="lt" d="M4 96H336"/>
-          ${blatt(100, "tag", 9)}${T(10, 150, "März laut Kalender", "klein")}
-          <g id="f"><path class="lb fett" d="M0 0V-30"/><path class="fb rand" d="M0 -8C-14 -8 -18 -18 -18 -22C-8 -22 0 -18 0 -8ZM0 -12C12 -12 16 -22 16 -26C8 -26 0 -22 0 -12Z"/>${[0, 72, 144, 216, 288].map((w) => `<ellipse cx="0" cy="-10" rx="6.500" ry="9" class="fa rand" transform="translate(0 -40) rotate(${w})"/>`).join("")}<circle cy="-40" r="6" class="fc rand voll"/>${T(0, -66, "Frühling", "klein mitte fett")}</g>
-          ${blatt(164, "okt", 2)}<path id="w" class="la sehrfett" d="M86 180H301"/>${T(10, 214, "Oktober 1582", "klein")}`);
-        const z = zeile(el), okt = $$(s, ".okt");
-        let weg = false, k = null;
-        const mal = (w) => {
-          const d = weg ? 0 : (w - 325) * 0.0078, x = 10 + 23 * (21 - d - 9) + 10.5;
-          setze($(s, "#f"), { transform: `translate(${Math.min(306, x)} 96)` });
-          okt.forEach((g, i) => setze(g, { opacity: weg && i > 2 && i < 13 ? 0.25 : 1 }));
-          setze($(s, "#w"), { opacity: weg ? 1 : 0 });
-          if (k) k.textContent = weg ? "Tage zurückgeben" : "10 Tage streichen";
-          z.innerHTML = weg ? "Nach dem 4. Oktober kommt gleich der <b>15.</b> Der Frühling liegt wieder beim 21. März." : w === 1582 ? "Kalender und Sonne liegen <b>10 Tage</b> auseinander. Zeit für eine Reform." : `Der Kalender hinkt <b>${zahl(d, 1)} Tage</b> nach.`;
-        };
-        const r = regler(el, { name: "Jahr", min: 325, max: 1582, wert: 325, text: (w) => w }, (w) => { weg = false; mal(w); });
-        k = knopf(el, "10 Tage streichen", () => { if (weg) { weg = false; mal(r.wert); return; } r.setzen(1582); weg = true; mal(1582); });
-        zeile(el, "Start ist das Jahr 325: Damals lag der Frühlingsbeginn um den 21. März, und dorthin sollte ihn die Reform zurückbringen.");
-      },
-    },
-    {
-      h: "Wann ist ein Schaltjahr?",
-      t: ["Damit es nicht wieder auseinanderläuft, gilt seither eine genauere Regel. Durch 4 teilbar heißt Schaltjahr. Volle Hunderter zählen aber nicht, außer sie sind auch durch 400 teilbar.",
-        "So hat das Jahr im Schnitt 365,2425 Tage. Der Rest ist so klein, dass er erst nach rund 3000 Jahren einen ganzen Tag ausmacht."],
-      g(el) {
-        const jahre = [2028, 1900, 2000, 2027, 2400], tor = [52, 148, 244], aus = [[52, 365], [148, 366], [244, 365], [312, 366]];
-        const s = bild(el, 340, 226, "Kugelbahn: Das Jahr rollt durch drei Prüfungen in den Eimer mit 365 oder 366 Tagen", `
-          <path class="ld sehrfett" d="M12 66H312V140${tor.map((x) => `M${x} 66V140`).join("")}"/><path id="weg" class="lb sehrfett"/>
-          ${tor.map((x, i) => `<rect x="${x - 40}" y="6" width="80" height="26" rx="6" class="fd rand" id="t${i}"/><text x="${x}" y="24" class="klein mitte" id="s${i}">durch ${[4, 100, 400][i]}?</text><path class="lt" d="M${x} 32V40"/><path id="k${i}" class="lt fett" d="M${x - 14} 82H${x + 14}"/>${T(x + 12, 104, "nein", "klein")}${T(i < 2 ? x + 46 : x + 34, 58, "ja", "klein mitte")}`).join("")}
-          ${aus.map(([x, n], i) => `<g class="e"><path class="fd rand" d="M${x - 27} 150H${x + 27}L${x + 20} 196H${x - 20}Z"/><path class="lt dick" d="M${x - 27} 150H${x + 27}"/>${T(x, 182, n, "mittel mitte fett")}${T(x, 216, "Tage", "klein mitte")}</g>`).join("")}
-          <g id="b"><circle r="19" class="fa rand"/><text y="5" class="mitte fett aufa"></text></g>`);
-        const z = zeile(el), kasten = document.createElement("div");
-        kasten.className = "wahl"; kasten.setAttribute("role", "group");
-        let r = 0, gut = 0, start = -1, zeit = 0, strecke = [], ziel = 0;
-        const ort = (d) => { for (let i = 1; i < strecke.length; i++) { const [a, b] = strecke[i - 1], [c, e] = strecke[i], l = Math.hypot(c - a, e - b); if (d <= l) return [a + ((c - a) * d) / l, b + ((e - b) * d) / l]; d -= l; } return strecke.at(-1); };
-        const stell = ([x, y]) => setze($(s, "#b"), { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` });
-        const fertig = () => { stell(strecke.at(-1)); $$(s, ".e").forEach((e, i) => { setze(e.children[0], { class: `${i === ziel ? "fc" : "fd"} rand` }); setze(e.children[2], { class: `mittel mitte fett ${i === ziel ? "aufc" : ""}`, opacity: i === ziel ? 0 : 1 }); }); };
-        const neu = () => {
-          start = -1; $(s, "#b text").textContent = jahre[r]; stell([22, 66]); setze($(s, "#weg"), { d: "" });
-          $$(s, ".e").forEach((e) => { setze(e.children[0], { class: "fd rand" }); setze(e.children[2], { class: "mittel mitte fett", opacity: 1 }); });
-          tor.forEach((x, i) => setze($(s, `#t${i}`), { class: "fd rand" }));
-          tasten.forEach((k) => { k.disabled = false; }); kasten.hidden = false; weiter.hidden = true;
-          z.innerHTML = `Runde ${r + 1} von ${jahre.length}: Ist <b>${jahre[r]}</b> ein Schaltjahr?`;
-        };
-        const rate = (tipp) => {
-          const j = jahre[r], ja = j % 4 === 0 && (j % 100 !== 0 || j % 400 === 0);
-          ziel = j % 4 ? 0 : j % 100 ? 1 : j % 400 ? 2 : 3;
-          strecke = [[22, 66], [aus[ziel][0], 66], [aus[ziel][0], 172]];
-          setze($(s, "#weg"), { d: `M22 66H${aus[ziel][0]}V140` });
-          if (tipp === ja) gut += 1;
-          const warum = ["nicht durch 4 teilbar", "durch 4 teilbar und kein voller Hunderter", "ein voller Hunderter, aber nicht durch 400 teilbar", "durch 400 teilbar"][ziel];
-          z.innerHTML = `<b>${tipp === ja ? "Richtig." : "Leider nein."}</b> ${j} ist ${warum}, also ${ja ? "ein" : "kein"} Schaltjahr.${r === jahre.length - 1 ? ` Du hattest <b>${gut} von ${jahre.length}</b>.` : ""}`;
-          kasten.hidden = true; weiter.hidden = false; weiter.textContent = r === jahre.length - 1 ? "Noch einmal spielen" : "Nächstes Jahr";
-          if (ruhig()) fertig(); else start = zeit;
-        };
-        el.append(kasten);
-        const tasten = [knopf(kasten, "Schaltjahr", () => rate(true)), knopf(kasten, "Kein Schaltjahr", () => rate(false))];
-        const weiter = knopf(el, "Nächstes Jahr", () => { r += 1; if (r >= jahre.length) { r = 0; gut = 0; } neu(); });
-        neu();
-        lauf(el, (t) => { zeit = t; if (start < 0) return; const d = (t - start) * 230, l = strecke[1][0] - 22 + 106; if (d >= l) { start = -1; fertig(); } else stell(ort(d)); });
-      },
+      titel: "Warum feiern andere an einem anderen Tag?",
+      schritte: [
+        {
+          h: "Den Mond kann jeder ablesen",
+          t: ["In Teil 1 und 2 ging es um die Runde der Erde. Nur sieht man ihr nicht an, wie weit sie schon ist. Dem Mond schon: Er wird voll, nimmt ab, verschwindet und wird wieder voll. Dafür braucht er immer rund neunundzwanzigeinhalb Tage.",
+            "So eine Runde des Mondes kann jeder mitzählen, ganz ohne Schule und Uhr. Viele Völker haben ihre Zeit deshalb in Monden gemessen. Im Wort Monat steckt der Mond heute noch drin."],
+          g(el) {
+            const s = bild(el, 340, 176, "Der Mond wird im Lauf von 29,5 Tagen voll und wieder dunkel", `<rect width="340" height="176" rx="8" class="fnacht"/>${[[30, 30], [70, 120], [300, 40], [270, 140], [40, 80], [312, 96]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2" class="fp"/>`).join("")}<circle cx="170" cy="88" r="62" class="lp"/><path id="m" class="fc"/>`);
+            const z = zeile(el);
+            regler(el, { name: "Tag", min: 0, max: 29.5, schritt: 0.5, wert: 5, text: (w) => zahl(w, w % 1 ? 1 : 0) }, (w) => {
+              const p = (w / 29.5) * 2 * Math.PI, k = Math.cos(p), zu = w <= 14.75, r = 62, e = Math.max(0.01, Math.abs(k) * r);
+              setze($(s, "#m"), { d: `M170 26A${r} ${r} 0 0 ${zu ? 1 : 0} 170 150A${e} ${r} 0 0 ${(k > 0) === zu ? 0 : 1} 170 26Z` });
+              z.innerHTML = w < 1 ? "<b>Neumond:</b> Der Mond ist nicht zu sehen. Das Zählen beginnt." : w < 13.5 ? "Der Mond <b>wird größer</b>." : w < 16 ? "<b>Vollmond.</b> Die Hälfte ist geschafft." : w < 28.5 ? "Der Mond <b>wird kleiner</b>." : "Wieder <b>Neumond</b>. Ein Mond ist vorbei, der nächste beginnt.";
+            });
+          },
+        },
+        {
+          h: "Zwölf Monde sind kürzer als ein Jahr",
+          t: ["Jetzt kommt der Haken. Zwölf Monde dauern zusammen 354 Tage. Die Erde braucht für ihre Runde um die Sonne aber rund 365. Zwölf Monde sind also elf Tage zu kurz, dreizehn wären viel zu lang.",
+            "Es geht sich einfach nicht aus. Jeder Kalender muss sich entscheiden, wem er folgt. Unserer folgt der Sonne und pfeift auf den Mond. Darum heißt er <b>Sonnenkalender</b>, und der Vollmond fällt bei uns auf irgendein Datum."],
+          g(el) {
+            const s = bild(el, 340, 236, "Auf der Jahresbahn werden Monde aneinandergereiht", `${bahn(170, 120, 88, 18)}${sonne(170, 120, 24)}<g id="m" class="voll"></g><path class="la sehrfett" d="${strecke(170, 120, 64, 114, 0)}"/>`);
+            const z = zeile(el);
+            regler(el, { name: "Gezählte Monde", min: 0, max: 13, wert: 9, text: (w) => w }, (w) => {
+              const g = (29.53 / 365.24) * 360;
+              $(s, "#m").innerHTML = Array.from({ length: w }, (_, i) => { const von = i * g, bis = (i + 1) * g; return `<path class="f${i === 12 ? "a" : "b"} rand" d="M${xy(170, 120, 78, von)}A78 78 0 0 1 ${xy(170, 120, 78, bis)}L${xy(170, 120, 98, bis)}A98 98 0 0 0 ${xy(170, 120, 98, von)}Z"/><circle cx="${ort(170, 120, 88, (von + bis) / 2)[0].toFixed(1)}" cy="${ort(170, 120, 88, (von + bis) / 2)[1].toFixed(1)}" r="8" class="fc rand"/>`; }).join("");
+              const t = Math.round(w * 29.53); z.innerHTML = w < 12 ? `${w} ${w === 1 ? "Mond" : "Monde"}, das sind rund ${t} Tage. Noch ein Stück bis zur Startlinie.` : w === 12 ? "<b>Zwölf Monde:</b> Bis zur Startlinie fehlen <b>11 Tage</b>." : "<b>Dreizehn Monde:</b> Jetzt ist man <b>19 Tage</b> zu weit.";
+            });
+            zeile(el, "Jedes Feld mit Mond ist einmal Neumond bis Neumond.");
+          },
+        },
+        {
+          h: "Wer nur dem Mond folgt, wandert",
+          t: ["Im islamischen Kalender zählt nur der Mond. Ein Jahr hat dort immer genau zwölf Monde, fertig. So etwas heißt <b>Mondkalender</b>.",
+            "Weil zwölf Monde elf Tage kürzer sind als eine Runde um die Sonne, kommt das neue Jahr bei uns jedes Mal elf Tage früher. So wandern Neujahr und alle Feste durch sämtliche Jahreszeiten. Auch der Fastenmonat Ramadan ist einmal im Winter und Jahre später im Sommer. Das ist kein Fehler, sondern so gewollt."],
+          g(el) {
+            const s = bild(el, 340, 222, "Das islamische Neujahr wandert auf der Jahresbahn rückwärts", `${bahn(170, 111, 84)}${jahreszeiten(170, 111, 84)}<path class="la sehrfett" d="${strecke(170, 111, 68, 100, 0)}"/><g id="s"></g><g id="m"><circle r="17" class="fnacht rand"/><path class="fc" d="M5 -11A12 12 0 1 0 5 11A14 14 0 0 1 5 -11Z"/></g><text id="j" x="170" y="119" class="gross mitte"></text>`);
+            const z = zeile(el);
+            regler(el, { name: "Jahr", min: 0, max: 33, wert: 0, text: (k) => mondjahr(1449 + k).getUTCFullYear() }, (k) => {
+              const d = mondjahr(1449 + k);
+              setze($(s, "#m"), { transform: `translate(${xy(170, 111, 84, imJahr(d))})` }); $(s, "#j").textContent = d.getUTCFullYear();
+              $(s, "#s").innerHTML = Array.from({ length: k }, (_, i) => { const [x, y] = ort(170, 111, 84, imJahr(mondjahr(1449 + i))); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" class="fc rand voll"/>`; }).join("");
+              z.innerHTML = `Das islamische Jahr beginnt ungefähr am <b>${d.getUTCDate()}. ${MONATE[d.getUTCMonth()]} ${d.getUTCFullYear()}</b>.${k > 31 ? " Nach rund 33 Jahren ist die Runde voll." : ""}`;
+            });
+            zeile(el, "Der Strich oben ist unser Neujahr. Selbst gerechnet, der echte Termin kann um ein bis zwei Tage abweichen.");
+          },
+        },
+        {
+          h: "Wer beidem folgt, schiebt einen Mond ein",
+          t: ["Der traditionelle chinesische Kalender will beides: Monate nach dem Mond, aber Neujahr soll in derselben Jahreszeit bleiben. Der Trick ist derselbe wie beim Schalttag, nur größer. Sind genug fehlende Tage beisammen, schiebt man einen ganzen dreizehnten Mond ein, den <b>Schaltmonat</b>.",
+            "So springt Neujahr hin und her, bleibt aber ungefähr zwischen 21. Jänner und 20. Februar. 2027 fällt es auf den 6. Februar."],
+          g(el) {
+            const D = [[2026, 48], [2027, 37], [2028, 26], [2029, 44], [2030, 34], [2031, 23], [2032, 42], [2033, 31], [2034, 50], [2035, 39]], X = (d) => 22 + (d - 21) * 9.9;
+            const laterne = `<path class="lt dick" d="M0 -40V-26M0 24V38M-5 26V34M5 26V34"/><ellipse rx="24" ry="22" class="fa rand"/><path class="lt" d="M0 -22V22M-11 -19Q-17 0 -11 19M11 -19Q17 0 11 19"/><path class="fc rand" d="M-11 -27H11V-20H-11ZM-11 20H11V27H-11Z"/>`;
+            const s = bild(el, 340, 196, "Eine Laterne springt zwischen Ende Jänner und Ende Februar hin und her", `<rect x="12" y="142" width="316" height="22" rx="5" class="fd rand"/><path class="lt" d="${[21, 26, 32, 37, 42, 47, 51].map((d) => `M${X(d)} 142V150`).join("")}"/><path id="b" class="lt dick punktiert"/><g id="v" opacity=".3">${laterne}</g><g id="l">${laterne}</g>${T(X(21) - 8, 184, "21. Jänner", "klein")}${T(X(51) + 8, 184, "20. Februar", "klein ende")}<text id="t" x="170" y="22" class="mitte fett"></text>`);
+            const z = zeile(el), tag = (d) => (d > 31 ? `${d - 31}. Februar` : `${d}. Jänner`);
+            regler(el, { name: "Jahr", min: 1, max: 9, wert: 1, text: (i) => D[i][0] }, (i) => {
+              const [j, d] = D[i], a = D[i - 1][1], dazu = d > a;
+              setze($(s, "#l"), { transform: `translate(${X(d)} 100)` }); setze($(s, "#v"), { transform: `translate(${X(a)} 100)` });
+              setze($(s, "#b"), { d: `M${X(a)} 56Q${(X(a) + X(d)) / 2} ${30} ${X(d)} 54` });
+              $(s, "#t").textContent = dazu ? "13 Monde seit dem letzten Mal" : "12 Monde seit dem letzten Mal";
+              z.innerHTML = `Neujahr am <b>${tag(d)} ${j}</b>. ${dazu ? `Ein Schaltmonat war dabei, also <b>${d - a} Tage später</b> als zuletzt.` : `Nur zwölf Monde, also <b>${a - d} Tage früher</b> als zuletzt.`}`;
+            });
+            zeile(el, "Die blasse Laterne zeigt das Jahr davor.");
+          },
+        },
+      ],
+      paare: [["Sonnenkalender", "Folgt der Runde der Erde, der Mond ist egal"], ["Mondkalender", "Immer zwölf Monde, Neujahr wandert"], ["Schalttag", "Sammelt vier Vierteltage ein"], ["Schaltmonat", "Ein dreizehnter Mond hält die Jahreszeit fest"]],
+      merk: "Wann das Jahr beginnt, hängt davon ab, was man zählt. Zwölf Monde sind elf Tage kürzer als eine Runde um die Sonne, deshalb wandert Neujahr in anderen Kalendern.",
+      frage: { f: "Ein Fest richtet sich nur nach dem Mond und fällt heuer in den Hochsommer. Wann ist es in etwa 16 Jahren?", a: ["Ungefähr im Winter", "Wieder im Hochsommer", "Das lässt sich nicht sagen"], r: 0, w: "Jedes Jahr kommt es elf Tage früher. Nach 16 Jahren sind das rund 175 Tage, also etwa ein halbes Jahr." },
     },
   ],
-  paare: [["153 v. Chr.", "Konsuln starten erstmals am 1. Jänner"], ["September", "War in Rom einmal der siebte Monat"], ["Elf Minuten", "So viel war Caesars Jahr zu lang"], ["1582", "Zehn Tage fallen aus dem Kalender"]],
-  merk: "Der 1. Jänner war der Amtsantritt der römischen Konsuln. Die Schaltregel von 1582 hält den Kalender seither im Takt mit der Sonne.",
-  frage: {
-    f: "Ist 2100 ein Schaltjahr?",
-    a: ["Ja, weil 2100 durch 4 teilbar ist", "Nein, weil 2100 nicht durch 400 teilbar ist", "Ja, weil volle Hunderter immer Schaltjahre sind"],
-    r: 1, w: "2100 geht durch 4 und durch 100, aber nicht durch 400. Der 29. Februar 2100 fällt also aus.",
-  },
   quellen: [
     ["Planet Wissen: Eckdaten zur Kalendergeschichte", "https://www.planet-wissen.de/gesellschaft/ordnungssysteme/kalender/pwieeckdatenzurkalendergeschichte100.html"],
     ["Universität Rostock: Merkblatt Historische Chronologie", "https://www.geschichte.uni-rostock.de/storages/uni-rostock/Alle_PHF/HI/Studium/Starthilfe/Downloadbereich/2025/Merkblatt-Historische-Chronologie_2025.pdf"],
     ["History.com: New Year in Ancient Rome", "https://www.history.com/articles/new-year-march-ancient-rome"],
     ["Spektrum: Die Kalenderreform von 1582", "https://www.spektrum.de/news/die-reform-des-kalenders-im-jahr-1572/2333796"],
+    ["StudyCLI: Chinesische Feiertage 2027", "https://studycli.org/de/chinese-holidays/2027/"],
+    ["Verschiebung der Jahreszeiten, Monde pro Jahr, islamische und chinesische Neujahrstermine: eigene Rechnung", ""],
   ],
 };
