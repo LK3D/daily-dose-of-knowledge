@@ -12,7 +12,7 @@ html[data-design=blister]{--feld:#EDF1F6;--folie:radial-gradient(#fff 22%,transp
 [data-design=blister] .start main{padding:calc(var(--oben) + 16px) 16px 0}
 [data-design=blister] .kopf{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:0 4px 12px}
 [data-design=blister] .kopf h1{font-size:1.25rem}[data-design=blister] .kopf p{flex:none;font-size:.9375rem;color:var(--leise);text-align:right}
-[data-design=blister] .heutige{display:block;position:relative;padding:20px;border-radius:16px;overflow:hidden;background:linear-gradient(112deg,transparent 76%,var(--c) 76% 81%,var(--b) 81% 86%,var(--a) 86%) 0 0/100% 74px no-repeat #fff;text-decoration:none}
+[data-design=blister] .heutige>a{text-decoration:none}[data-design=blister] .heutige{position:relative;padding:20px;border-radius:16px;overflow:hidden;background:linear-gradient(112deg,transparent 76%,var(--c) 76% 81%,var(--b) 81% 86%,var(--a) 86%) 0 0/100% 74px no-repeat #fff;text-decoration:none}
 [data-design=blister] .was{font-size:1.125rem;font-weight:700;color:var(--a)}
 [data-design=blister] .heutige .bild{width:58%;margin:14px auto 16px}
 [data-design=blister] .heutige h2{font-size:2.375rem;font-weight:900;line-height:.98}
@@ -66,7 +66,7 @@ html[data-design=bauplan] body{background:linear-gradient(#ffffff12 1px,transpar
 [data-design=bauplan] .schriftfeld>span{padding:7px 12px 9px;border-right:1px solid var(--l);border-bottom:1px solid var(--l);font-size:.9375rem;line-height:1.3}[data-design=bauplan] .schriftfeld>span:nth-child(4n),[data-design=bauplan] .schriftfeld .breit{border-right:0}
 [data-design=bauplan] .schriftfeld small{display:block;font-size:.75rem;color:var(--leise)}
 [data-design=bauplan] .schriftfeld .breit{grid-column:1/-1}[data-design=bauplan] .schriftfeld b{font:400 1.5rem/1.15 var(--f-kopf)}
-[data-design=bauplan] .schriftfeld .auf{padding:15px 12px;background:var(--a);color:var(--ta);font-size:1.125rem;font-weight:700;text-align:center;border-bottom:2px solid var(--l)}
+[data-design=bauplan] .schriftfeld .zeiten{gap:0;margin:0 -12px -9px;border-top:1px solid var(--l)}[data-design=bauplan] .schriftfeld .zeiten a+a{border-left:1px solid var(--l)}[data-design=bauplan] .schriftfeld .zeiten small{color:inherit}[data-design=bauplan] .schriftfeld .zeiten b{font:700 1rem/1.2 var(--f-text)}
 [data-design=bauplan] table{width:100%;border-collapse:collapse;font-size:.9375rem}[data-design=bauplan] caption{padding:18px 12px 6px;text-align:left;font:1.25rem var(--f-kopf)}
 [data-design=bauplan] :is(td,th){padding:0 12px;border-top:1px solid var(--ld);text-align:left;font-weight:400}[data-design=bauplan] th{padding:4px 12px;font-size:.75rem;color:var(--leise)}
 [data-design=bauplan] :is(td,th):first-child{width:52px;border-right:1px solid var(--ld)}[data-design=bauplan] :is(td,th):last-child{width:92px;border-left:1px solid var(--ld)}
@@ -109,6 +109,7 @@ html[data-design=teletext] body{background:#000;font-size:1.4375rem;line-height:
 [data-design=teletext] .quellen h3{font-size:1.5rem;color:#ff0}[data-design=teletext] .themen :is(h1,h2),[data-design=teletext] .einstellungen :is(h1,h2){font-size:2.25rem}
 [data-design=teletext].probe b,.probe[data-design=teletext] b{font-size:1.625rem;line-height:1}
 
+[data-design=teletext] .zeiten :is(b,small){font-size:1.375rem;font-weight:400}[data-design=teletext] .zeiten{gap:4px;margin-bottom:14px}[data-design=teletext] .zeiten:not(.eng) svg{shape-rendering:crispEdges}
 html[data-design=teletext]{--ecke-kachel:0;--haken:#0f0;--kachel:#000;--an:#ff0}
 [data-design=teletext] .unten{gap:4px;padding:10px 6px calc(var(--unten) + 10px);border:0}[data-design=teletext] .unten a{padding:12px 0;font-size:1.375rem;font-weight:400;background:#f00;color:#fff}[data-design=teletext] .unten svg{display:none}[data-design=teletext] .unten a:nth-child(2){background:#0f0;color:#000}[data-design=teletext] .unten a:nth-child(3){background:#ff0;color:#000}[data-design=teletext] .unten a[aria-current]{box-shadow:0 0 0 3px #000,0 0 0 6px #fff}
 [data-design=teletext] :is(.probier,.spielfrage,.halb,.kachel small,.fussnote,.suchfeld input){font-size:1.375rem;line-height:1.1}[data-design=teletext] .zuordnen .halb{color:#fff}[data-design=teletext] .halb.li.passt{color:#000}
@@ -131,7 +132,7 @@ html[data-design=plakat] body{background:#14122B}
 [data-design=plakat] .start footer{padding:12px 18px calc(var(--unten) + 4px);color:#fff}[data-design=plakat] .start footer h1{font:600 1.0625rem var(--f-text)}
 [data-design=plakat] .seite{padding:10px 18px 24px}
 [data-design=plakat] :is(.schritt,.spiel,.schluss,.ende,.themen,.einstellungen) :is(h1,h2){font-variation-settings:"wdth" 86;font-size:2.125rem;line-height:1;letter-spacing:-.01em;margin-bottom:16px}[data-design=plakat] .frage h2{font-size:1.5rem!important}
-[data-design=plakat] .titelblatt{display:flex;flex-direction:column}[data-design=plakat] .titelblatt .deckel{flex:1;min-height:120px;max-height:29dvh;margin-bottom:14px}[data-design=plakat] .titelblatt h1{margin-bottom:14px}
+[data-design=plakat] .titelblatt{display:flex;flex-direction:column}[data-design=plakat] .titelblatt .deckel{flex:1;min-height:120px;max-height:21dvh;margin-bottom:14px}[data-design=plakat] .titelblatt h1{margin-bottom:14px}
 [data-design=plakat] .grafik{margin:0 -18px 18px;padding:20px 18px 16px;background:#fff}
 [data-design=plakat] :is(.regler input){--d:#14122B}
 [data-design=plakat] .merk{margin:0 -18px;padding:20px 18px;background:var(--l);color:#fff;font-size:1.1875rem}[data-design=plakat] .frage{margin-top:28px}
@@ -139,6 +140,7 @@ html[data-design=plakat] body{background:#14122B}
 [data-design=plakat] :is(.themen,.einstellungen){--grund:#fff;--leise:#4B4868}[data-design=plakat] .themen .knopf.zweit{background:#FFD60A}
 [data-design=plakat].probe b,.probe[data-design=plakat] b{font-variation-settings:"wdth" 120}.probe[data-design=plakat] .bild{--c:#fff}
 
+[data-design=plakat] .zeiten.eng a:not([aria-current]){background:#fff}
 html[data-design=plakat]{--ecke-kachel:0;--an:#FFD60A;--wink:#14122B}
 [data-design=plakat] .unten{background:#14122B;border:0}[data-design=plakat] .unten a{color:#fff}[data-design=plakat] .unten a[aria-current]{color:#FFD60A}[data-design=plakat] .start main{padding-bottom:calc(var(--unten) + 68px)!important}[data-design=plakat] .start .oben{padding:calc(var(--oben) + 12px) 18px 10px;color:#fff;font:600 1.0625rem var(--f-text)}[data-design=plakat] .plakat{padding-top:14px}
 [data-design=plakat] .kachel{--kachel:var(--grund);border:3px solid var(--l)}[data-design=plakat] .kachel .bild{--c:#fff}[data-design=plakat] .kachel small strong{color:var(--l)}[data-design=plakat] :is(.themen,.intro){--grund:#fff}[data-design=plakat] .schaetz .grafik{margin-top:0}[data-design=plakat] .spielfrage{font-weight:600}[data-design=plakat] .halb.li{background:#fff}[data-design=plakat] .halb.li.passt{background:var(--gut)}
@@ -164,5 +166,6 @@ html[data-design=schulheft] body{font-size:1.0625rem;line-height:1.52}
 [data-design=schulheft] .grafik{margin:0 0 16px;padding:16px 12px 12px;background:#fff;border:2px solid var(--l);border-radius:14px 10px 16px 9px}
 [data-design=schulheft] .merk{padding:16px 18px;background:#FFF3A8;transform:rotate(-1deg)}[data-design=schulheft] .frage{margin-top:32px}
 [data-design=schulheft] .frage button{background:#fff;border:2px solid var(--ld)}[data-design=schulheft] .frage button.richtig{background:var(--gut);border-color:var(--gut)}
+[data-design=schulheft] .eintrag>a{text-decoration:none}
 html[data-design=schulheft]{--haken:#2B8456}
 [data-design=schulheft] .unten{border-top:2px solid var(--l)}[data-design=schulheft] .start main{padding-top:calc(var(--oben) + 18px)}

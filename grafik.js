@@ -105,3 +105,32 @@ export function zeitleiste(el, titel, name, p) {
 }
 export const wuerfel = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 export const pfeil = (x1, y1, x2, y2, k = "lt dick", g = 8) => { const w = Math.atan2(y2 - y1, x2 - x1), p = (a) => `${(x2 - g * Math.cos(w + a)).toFixed(1)} ${(y2 - g * Math.sin(w + a)).toFixed(1)}`; return `<path class="${k}" d="M${x1} ${y1}L${x2} ${y2}M${p(0.55)}L${x2} ${y2}L${p(-0.55)}"/>`; };
+// Balken zum Antippen: werte = [[Name, Zahl, "Anzeige", "Text zum Balken"], ...]
+export function vergleich(el, titel, werte, start = 0) {
+  const max = Math.max(...werte.map((w) => w[1]));
+  const s = bild(el, 340, werte.length * 46 + 2, titel, werte.map(([n, w, a], i) => { const y = i * 46, b = Math.max(3, (232 * w) / max); return `<g class="w" aria-label="${n}: ${a}"><rect x="0" y="${y}" width="340" height="44" fill="none" pointer-events="all"/>${T(0, y + 13, n, "klein fett")}<rect x="1" y="${y + 20}" width="${b.toFixed(1)}" height="20" rx="4" class="fd rand"/>${T(b + 10, y + 35, a, "klein")}</g>`; }).join(""));
+  const z = zeile(el), nimm = (i) => { $$(s, ".w").forEach((g, j) => setze(g.children[2], { class: `${i === j ? "fa" : "fd"} rand` })); z.innerHTML = `<b>${werte[i][0]}:</b> ${werte[i][3]}`; };
+  tippbar(s, ".w", nimm);
+  nimm(start);
+}
+// Kleines Spiel „Stimmt’s?“: saetze = [["Aussage", true oder false, "Warum"], ...]
+export function stimmts(el, saetze) {
+  let i = 0, richtig = 0;
+  const box = document.createElement("div");
+  box.className = "stimmts";
+  el.append(box);
+  const zeig = () => {
+    if (i === saetze.length) { box.innerHTML = `<p class="satz">${richtig} von ${i} richtig</p><p class="ablesen">${richtig === i ? "Perfekt, das sitzt." : "Schau gern noch einmal durch."}</p><button type="button" class="tu">Noch einmal</button>`; $(box, ".tu").onclick = () => { i = richtig = 0; zeig(); }; return; }
+    const [satz, wahr, warum] = saetze[i];
+    box.innerHTML = `<p class="zaehler">${i + 1} von ${saetze.length}</p><p class="satz">${satz}</p><div class="wahl"><button type="button">Stimmt</button><button type="button">Stimmt nicht</button></div><p class="ablesen" aria-live="polite"></p>`;
+    $$(box, ".wahl button").forEach((k, j) => k.addEventListener("click", () => {
+      const gut = (j === 0) === wahr;
+      if (gut) richtig++;
+      $$(box, ".wahl button").forEach((x, m) => { x.disabled = true; x.setAttribute("aria-pressed", (m === 0) === wahr); });
+      $(box, ".ablesen").innerHTML = `<b>${gut ? "Richtig." : "Leider nein."}</b> ${warum}`;
+      box.insertAdjacentHTML("beforeend", `<button type="button" class="tu">${i + 1 < saetze.length ? "Weiter" : "Ergebnis"}</button>`);
+      $(box, ".tu").onclick = () => { i++; zeig(); };
+    }));
+  };
+  zeig();
+}

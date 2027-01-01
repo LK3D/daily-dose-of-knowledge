@@ -70,7 +70,7 @@ export function fragen(el, { f, a, r, w }) {
 /* ---------- Sagt bei jeder Grafik, was man damit tun kann ---------- */
 const HAND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V4.500a1.700 1.700 0 0 1 3.400 0V10l5 1a2.400 2.400 0 0 1 2 2.700l-.7 4.300a4 4 0 0 1-4 3.400h-2.400a4 4 0 0 1-3.300-1.700L5.200 15a1.700 1.700 0 0 1 2.600-2.200L9 14Z"/></svg>';
 export function hinweis(f) {
-  const da = (s) => f.querySelector(s), was = da(".regler") ? "Zieh am Regler" : da(".tipp") ? "Tipp ins Bild" : da(".wahl") ? "Tipp auf die Knöpfe" : da(".tu") ? "Drück den Knopf" : "";
+  const da = (s) => f.querySelector(s), was = da(".stimmts") ? "Stimmt das oder nicht?" : da(".regler") ? "Zieh am Regler" : da(".tipp") ? "Tipp ins Bild" : da(".wahl") ? "Tipp auf die Knöpfe" : da(".tu") ? "Drück den Knopf" : "";
   if (!was) return;
   f.insertAdjacentHTML("afterbegin", `<p class="probier">${HAND}${was}</p>`);
   const weg = (e) => { if (e.target.closest("input,button,.tipp")) da(".probier").classList.add("getan"); };

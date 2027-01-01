@@ -19,6 +19,10 @@ const ziel = (t) => `href="#/thema/${t.id}"`;
 const PFEIL = (d) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const lage = (x) => (x.heute ? "heute" : x.gelesen ? "gelesen" : x.spaeter ? "kommt" : "verpasst");
 
+// Die drei Dosen: ohne "jetzt" als große Startknöpfe, mit "jetzt" als kleine Umschalter im Thema.
+const DOSEN = [[5, "Das Wichtigste", 30], [10, "Mit Hintergrund", 46], [15, "Bis ins Detail", 62]];
+export const zeitwahl = (t, jetzt) => `<div class="zeiten${jetzt ? " eng" : ""}">${DOSEN.map(([m, n, b]) => `<a href="#/thema/${t.id}/${m}"${jetzt === m ? ' aria-current="true"' : ""}><svg viewBox="0 0 64 24" aria-hidden="true"><path class="h" d="M32 3H${43 - b / 2}a9 9 0 0 0 0 18H32Z"/><rect x="${32 - b / 2 + 1}" y="3" width="${b - 2}" height="18" rx="9"/></svg><b>${m} Minuten</b><small>${n}</small></a>`).join("")}</div>`;
+const start = (t, text) => (t.zeiten.length === 3 ? `<p class="zeitfrage">Wie viel Zeit hast du heute?</p>${zeitwahl(t)}` : `<a class="knopf" href="#/thema/${t.id}">${text}</a>`);
 // Listen zeigen nur die Tage rund um heute, alles andere steht unter „Themen“.
 const fenster = (plan, n = 10) => { const h = plan.findIndex((x) => x.heute), ab = Math.max(0, Math.min(h - 2, plan.length - n)); return plan.slice(ab, ab + n); };
 
@@ -34,7 +38,7 @@ export function blick(x, datum) {
 function blister({ plan, jetzt, datum, gelesen, morgen }) {
   return `<main>
     <header class="kopf"><h1>Daily Dose of Knowledge</h1><p>${datum(jetzt.tag).toLocaleDateString("de-AT", { weekday: "short", day: "numeric", month: "long" })}</p></header>
-    <a class="heutige" ${ziel(jetzt.t)} data-kat="${jetzt.t.kat}"><p class="was">${jetzt.gelesen ? "Heute schon gelesen" : "Dein Thema für heute"}</p>${bild(jetzt.t)}<h2>${jetzt.t.titel}</h2><p class="teaser">${jetzt.t.teaser}</p><span class="knopf">${jetzt.gelesen ? "Noch einmal ansehen" : `Jetzt lesen, ${jetzt.t.min} Minuten`}</span></a>
+    <div class="heutige" data-kat="${jetzt.t.kat}"><a ${ziel(jetzt.t)}><p class="was">${jetzt.gelesen ? "Heute schon gelesen" : "Dein Thema für heute"}</p>${bild(jetzt.t)}<h2>${jetzt.t.titel}</h2><p class="teaser">${jetzt.t.teaser}</p></a>${start(jetzt.t, "Jetzt lesen")}</div>
     ${jetzt.gelesen && morgen ? `<a class="morgen" ${ziel(morgen.t)}>${bild(morgen.t)}<span><small>Morgen kommt</small><b>${morgen.t.titel}</b><em>Schon jetzt lesen</em></span></a>` : ""}
     <section class="packung"><h2>Deine Packung</h2><p>Jede Kapsel ist ein Tag mit einem Thema.</p><div class="folie"></div><div class="blick" aria-live="polite"></div>
       <div class="packungen"><button type="button" class="pfeil" data-w="-1" aria-label="Vorige Packung">${PFEIL("M15 4l-8 8 8 8")}</button><span></span><button type="button" class="pfeil" data-w="1" aria-label="Nächste Packung">${PFEIL("M9 4l8 8-8 8")}</button></div></section>
@@ -46,8 +50,8 @@ function bauplan({ plan, jetzt, datum }) {
   return `<main class="rahmen">
     <h1>Daily Dose of Knowledge</h1>
     <a class="ansicht" ${ziel(jetzt.t)}>${bild(jetzt.t)}
-      <svg class="masse" viewBox="0 0 300 250" aria-hidden="true"><path d="M50 232H250M50 224V240M250 224V240M276 20V215M268 20H284M268 215H284"/><path class="m" d="M50 232l9 -4v8ZM250 232l-9 -4v8ZM276 20l-4 9h8ZM276 215l-4 -9h8Z"/><text x="150" y="226">${jetzt.t.min} Min.</text><text transform="translate(270 118) rotate(-90)">1 pro Tag</text></svg></a>
-    <a class="schriftfeld" ${ziel(jetzt.t)}><span class="breit"><small>Benennung</small><b>${jetzt.t.titel}</b></span><span><small>Gebiet</small>${KATEGORIEN[jetzt.t.kat]}</span><span><small>Datum</small>${kurz(datum(jetzt.tag))}${datum(jetzt.tag).getFullYear()}</span><span><small>Blatt</small>${nr} von ${plan.length}</span><span class="breit auf">${jetzt.gelesen ? "Zeichnung noch einmal öffnen" : "Zeichnung öffnen"}</span></a>
+      <svg class="masse" viewBox="0 0 300 250" aria-hidden="true"><path d="M50 232H250M50 224V240M250 224V240M276 20V215M268 20H284M268 215H284"/><path class="m" d="M50 232l9 -4v8ZM250 232l-9 -4v8ZM276 20l-4 9h8ZM276 215l-4 -9h8Z"/><text x="150" y="226">${jetzt.t.zeiten[0]} bis ${jetzt.t.zeiten.at(-1)} Min.</text><text transform="translate(270 118) rotate(-90)">1 pro Tag</text></svg></a>
+    <div class="schriftfeld"><span class="breit"><small>Benennung</small><b>${jetzt.t.titel}</b></span><span><small>Gebiet</small>${KATEGORIEN[jetzt.t.kat]}</span><span><small>Datum</small>${kurz(datum(jetzt.tag))}${datum(jetzt.tag).getFullYear()}</span><span><small>Blatt</small>${nr} von ${plan.length}</span><span class="breit">${start(jetzt.t, "Zeichnung öffnen")}</span></div>
     <table><caption>Stückliste der nächsten Tage</caption><thead><tr><th>Pos.</th><th>Benennung</th><th>Tag</th></tr></thead><tbody>${fenster(plan).map((x) => `<tr class="${lage(x)} ${x.gelesen ? "fertig" : ""}"><td>${plan.indexOf(x) + 1}</td><td><a ${ziel(x.t)}>${x.t.kurz}</a></td><td>${x.gelesen ? "erledigt" : x.heute ? "heute" : kurz(datum(x.tag))}</td></tr>`).join("")}</tbody></table></main>`;
 }
 
@@ -61,7 +65,7 @@ function teletext({ plan, jetzt, datum }) {
   return `<main>
     <header class="ttkopf"><span>100</span><span>DAILYDOSE</span><span>${wtag(datum(jetzt.tag))} ${kurz(datum(jetzt.tag))}</span><span class="uhr">${new Date().toLocaleTimeString("de-AT", { hour: "2-digit", minute: "2-digit" })}</span></header>
     <h1 aria-label="Daily Dose of Knowledge"><svg viewBox="-1 -1 48 20" shape-rendering="crispEdges" aria-hidden="true">${pixelwort("DAILY", "#ff0", 0)}<g transform="translate(23 0)">${pixelwort("DOSE", "#0ff", 9.6)}</g></svg><span>of Knowledge</span></h1>
-    <a class="tthaupt" ${ziel(jetzt.t)}>${bild(jetzt.t)}<span><small>Heute auf Seite ${101 + plan.indexOf(jetzt)}</small><b>${jetzt.t.titel}</b><em>${jetzt.gelesen ? "Noch einmal lesen" : "Aufrufen"}</em></span></a>
+    <a class="tthaupt" ${ziel(jetzt.t)}>${bild(jetzt.t)}<span><small>Heute auf Seite ${101 + plan.indexOf(jetzt)}</small><b>${jetzt.t.titel}</b></span></a>${start(jetzt.t, "Aufrufen")}
     <ul>${fenster(plan).map((x) => `<li><a class="${lage(x)} ${x.gelesen ? "fertig" : ""}" ${ziel(x.t)}><span>${101 + plan.indexOf(x)}</span><span class="p">${x.t.kurz}</span><span>${x.gelesen ? "gelesen" : x.heute ? "heute" : `${wtag(datum(x.tag))} ${kurz(datum(x.tag))}`}</span></a></li>`).join("")}</ul></main>`;
 }
 
@@ -85,13 +89,13 @@ export function einpassen(app) {
   }
 }
 function plakat({ plan, datum }) {
-  return `<main><h1 class="oben">Daily Dose of Knowledge</h1><div class="reihe">${fenster(plan).map((x) => `<a class="plakat ${lage(x)}" data-kat="${x.t.kat}" ${ziel(x.t)}><span class="tag">${x.heute ? "Heute" : lang(datum(x.tag))}</span>${bild(x.t)}<h2 data-passt>${x.t.titel}</h2><span class="fuss"><span>${KATEGORIEN[x.t.kat]}<br>${x.t.min} Minuten</span><b>${x.gelesen ? "Noch einmal" : "Ansehen"}</b></span></a>`).join("")}</div></main>`;
+  return `<main><h1 class="oben">Daily Dose of Knowledge</h1><div class="reihe">${fenster(plan).map((x) => `<a class="plakat ${lage(x)}" data-kat="${x.t.kat}" ${ziel(x.t)}><span class="tag">${x.heute ? "Heute" : lang(datum(x.tag))}</span>${bild(x.t)}<h2 data-passt>${x.t.titel}</h2><span class="fuss"><span>${KATEGORIEN[x.t.kat]}<br>5, 10 oder 15 Minuten</span><b>${x.gelesen ? "Noch einmal" : "Ansehen"}</b></span></a>`).join("")}</div></main>`;
 }
 
 function schulheft({ plan, jetzt, datum }) {
   return `<main><div class="etikett"><h1>Daily Dose of Knowledge</h1><p>Jeden Tag eine Seite</p></div>
     <article><p class="tagesdatum">${lang(datum(jetzt.tag))}</p>
-      <a class="eintrag" ${ziel(jetzt.t)}><h2>${jetzt.t.titel}</h2>${bild(jetzt.t)}<p>${KATEGORIEN[jetzt.t.kat]}, ${jetzt.t.min} Minuten</p><span class="knopf">${jetzt.gelesen ? "Noch einmal lesen" : "Seite aufschlagen"}</span></a>
+      <div class="eintrag"><a ${ziel(jetzt.t)}><h2>${jetzt.t.titel}</h2>${bild(jetzt.t)}<p>${KATEGORIEN[jetzt.t.kat]}</p></a>${start(jetzt.t, "Seite aufschlagen")}</div>
       <h3>Inhalt</h3><ol>${fenster(plan).map((x) => `<li class="${lage(x)}"><a ${ziel(x.t)}><span>${x.t.kurz}</span><em>${x.gelesen ? '<svg viewBox="0 0 30 24" width="30" height="24" aria-label="gelesen"><path d="M3 13Q8 15 11 21Q16 8 28 2"/></svg>' : x.heute ? "heute" : kurz(datum(x.tag))}</em></a></li>`).join("")}</ol></article></main>`;
 }
 

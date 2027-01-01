@@ -1,6 +1,6 @@
 import { THEMEN, KATEGORIEN } from "./themen/liste.js";
 import { $, $$ } from "./grafik.js";
-import { DESIGNS, startseite, einpassen, napf, blick } from "./designs.js";
+import { DESIGNS, startseite, einpassen, napf, blick, zeitwahl } from "./designs.js";
 import { schaetzen, zuordnen, fragen, hinweis, glas } from "./spiele.js";
 import { stand, sichern, neu, eingefuehrt, zuruecksetzen, heute, datum, thema, erlaubt, gelesene, plan } from "./stand.js";
 
@@ -69,7 +69,9 @@ function start() {
 
 /* ---------- Ein Thema ---------- */
 let aufraeumen = null, woher = "#/";
-async function lesen(id) {
+const zeitHeute = () => (stand.zeit?.tag === heute() ? stand.zeit.min : 5);
+const TEILE = { 10: ["mehr", "Der Hintergrund", "Das Wichtigste kennst du jetzt. Hier kommt, was dahintersteckt."], 15: ["tiefer", "Ganz genau", "Jetzt geht es ins Detail."] };
+async function lesen(id, wunsch, sprung) {
   const t = thema(id);
   if (!t) { location.hash = "#/"; return; }
   let m;
@@ -77,46 +79,57 @@ async function lesen(id) {
     zeige("fehler", `<div class="schmal"><h1>Thema nicht geladen</h1><p>Wahrscheinlich fehlt gerade das Internet. Verbinde dich kurz und versuch es noch einmal.</p><a class="knopf" href="#/">Zur Startseite</a></div>`);
     return;
   }
-  if (location.hash !== `#/thema/${id}`) return; // inzwischen woanders hingegangen
-  const d = design(), blatt = DESIGNS[d].art === "blatt", n = m.schritte.length, p = plan(), frisch = !stand.gelesen[id];
+  let min = [5, 10, 15].includes(Number(wunsch)) ? Number(wunsch) : zeitHeute(), mehr = null;
+  if (wunsch) { stand.zeit = { tag: heute(), min }; sichern(); }
+  if (t.zeiten.length < 3) min = 5;
+  if (min > 5) try { mehr = (await import(`./themen/mehr/${id}.js`)).default; } catch { min = 5; }
+  if (location.hash.split("/")[2] !== id) return; // inzwischen woanders hingegangen
+  // Aus Grundteil und Zusatzteilen wird eine durchgehende Reihe.
+  const schritte = m.schritte.map((x) => ({ ...x }));
+  for (const z of [10, 15]) if (min >= z) { const b = mehr[TEILE[z][0]]; schritte.push(...b.schritte.map((x, i) => ({ ...x, ...(i ? {} : { teil: z }), ...(i === b.schritte.length - 1 ? { frage: b.frage } : {}) }))); }
+  const d = design(), blatt = DESIGNS[d].art === "blatt", n = schritte.length, p = plan(), frisch = !stand.gelesen[id];
   const istHeute = p.some((x) => x.heute && x.t.id === id);
   const naechstes = p.find((x) => !x.gelesen && x.t.id !== id && (x.heute || x.spaeter)) || p.find((x) => !x.gelesen && x.t.id !== id);
   zeige(`dosis ${blatt ? "blattweise" : "rolle"}`, `
-    <header class="leiste"><a class="zurueck" href="${woher}" aria-label="Zurück">${ZURUECK}</a><span class="wo">${KATEGORIEN[t.kat]}</span><span class="stelle">${t.min} Minuten</span></header>
+    <header class="leiste"><a class="zurueck" href="${woher}" aria-label="Zurück">${ZURUECK}</a><span class="wo">${KATEGORIEN[t.kat]}</span><span class="stelle">${min} Minuten</span></header>
     <main>
-      <section class="seite titelblatt"><svg class="bild deckel" viewBox="0 0 200 200" aria-hidden="true">${t.deckel}</svg><div><h1>${t.titel}</h1><p class="einstieg">${m.einstieg}</p>${m.stand ? `<p class="standvon">Stand: ${m.stand}. Die Lage kann sich seither geändert haben.</p>` : ""}</div></section>
+      <section class="seite titelblatt"><svg class="bild deckel" viewBox="0 0 200 200" aria-hidden="true">${t.deckel}</svg><div><h1>${t.titel}</h1><p class="einstieg">${m.einstieg}</p>${m.stand ? `<p class="standvon">Stand: ${m.stand}. Die Lage kann sich seither geändert haben.</p>` : ""}${t.zeiten.length === 3 ? `<p class="zeitfrage">Wie viel Zeit hast du?</p>${zeitwahl(t, min)}` : ""}</div></section>
       <section class="seite spiel schaetz"></section>
-      ${m.schritte.map((s, i) => `<section class="seite schritt" data-schritt="${i + 1}"><h2>${s.h}</h2><figure class="grafik" data-i="${i}"></figure><div class="text">${s.t.map((x) => `<p>${x}</p>`).join("")}</div></section>`).join("")}
+      ${schritte.map((s, i) => `<section class="seite schritt" data-schritt="${i + 1}"${s.teil ? ` data-teil="${s.teil}"` : ""}>${s.teil ? `<p class="uebergang"><b>${TEILE[s.teil][1]}</b>${TEILE[s.teil][2]}</p>` : ""}<h2>${s.h}</h2><figure class="grafik" data-i="${i}"></figure><div class="text">${s.t.map((x) => `<p>${x}</p>`).join("")}</div></section>${s.frage ? `<section class="seite quiz"><div class="frage" data-frage="${i}"></div></section>` : ""}`).join("")}
       <section class="seite schluss"><div class="merk"><h2>Kurz gesagt</h2><p>${m.merk}</p></div><div class="frage"></div></section>
       <section class="seite spiel zuordnen"></section>
-      <section class="seite ende">${glas([...gelesene().filter((x) => x.id !== id), t], frisch)}<h2>${frisch ? "Geschafft" : "Noch einmal aufgefrischt"}</h2>
+      <section class="seite ende">${glas([...gelesene().filter((x) => x.id !== id), t], frisch)}<h2>${frisch ? "Geschafft" : sprung ? "Noch mehr geschafft" : "Noch einmal aufgefrischt"}</h2>
         <p>${frisch ? "Deine Kapsel liegt im Glas." : "Die Kapsel liegt schon in deinem Glas."} ${naechstes ? `${istHeute ? "Morgen geht’s weiter mit" : "Noch offen ist"} <b>„${naechstes.t.titel}“</b>` : "Du hast alle Themen aus deinen Bereichen gelesen."}</p>
-        <div class="knoepfe"><a class="knopf" href="#/">${istHeute ? "Fertig für heute" : "Zur Startseite"}</a>${naechstes ? `<a class="knopf zweit" href="#/thema/${naechstes.t.id}">Noch eins lesen</a>` : ""}</div>
-        <div class="quellen"><h3>Quellen</h3><ul>${m.quellen.map(([q, u]) => `<li>${u ? `<a href="${u}" target="_blank" rel="noopener">${q}</a>` : q}</li>`).join("")}</ul></div></section>
+        <div class="knoepfe"><a class="knopf" href="#/">${istHeute ? "Fertig für heute" : "Zur Startseite"}</a>${min < 15 && t.zeiten.length === 3 ? `<a class="knopf zweit" href="#/thema/${id}/${min + 5}/weiter">Noch 5 Minuten? ${min === 5 ? "Zeig mir den Hintergrund" : "Zeig mir die Details"}</a>` : ""}${naechstes ? `<a class="knopf zweit" href="#/thema/${naechstes.t.id}">Anderes Thema lesen</a>` : ""}</div>
+        <div class="quellen"><h3>Quellen</h3><ul>${[...m.quellen, ...(mehr?.quellen || [])].filter(([q], i, l) => l.findIndex((x) => x[0] === q) === i).map(([q, u]) => `<li>${u ? `<a href="${u}" target="_blank" rel="noopener">${q}</a>` : q}</li>`).join("")}</ul></div></section>
     </main>
     ${blatt ? `<nav class="blaettern"><button type="button" class="vor">Zurück</button><button type="button" class="nach">Weiter</button></nav>` : ""}`, { kat: t.kat, titel: t.titel });
-  $$(app, ".schritt .grafik").forEach((f, i) => { m.schritte[i].g(f); hinweis(f); });
+  $$(app, ".schritt .grafik").forEach((f, i) => { schritte[i].g(f); hinweis(f); });
   schaetzen($(app, ".schaetz"), m.schaetz);
   zuordnen($(app, ".zuordnen"), m.paare);
-  fragen($(app, ".frage"), m.frage);
+  fragen($(app, ".schluss .frage"), m.frage);
+  $$(app, "[data-frage]").forEach((f) => fragen(f, schritte[f.dataset.frage].frage));
 
   // Gelesen ist ein Thema, sobald das Ende zu sehen war.
   const auge = new IntersectionObserver(([e]) => { if (e.isIntersecting) { stand.gelesen[id] ??= heute(); sichern(); $(app, ".ende").classList.add("da"); auge.disconnect(); } });
   auge.observe($(app, ".ende h2"));
-  if (blatt) blaettern(); else {
+  const los = sprung && $(app, `[data-teil="${min}"]`);
+  if (blatt) blaettern(los ? $$(app, ".seite").indexOf(los) : 0); else {
     const stelle = $(app, ".stelle"), schritte = $$(app, ".schritt"), spiel = $(app, ".zuordnen");
     const balken = () => {
       app.style.setProperty("--weit", Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)));
       const mitte = innerHeight * 0.55, bei = schritte.filter((s) => s.getBoundingClientRect().top < mitte).length;
-      const text = !bei ? `${t.min} Minuten` : $(app, ".merk").getBoundingClientRect().top < mitte ? (spiel.getBoundingClientRect().bottom < mitte ? "Fertig" : "Zum Schluss") : `Schritt ${bei} von ${n}`;
+      const text = !bei ? `${min} Minuten` : $(app, ".merk").getBoundingClientRect().top < mitte ? (spiel.getBoundingClientRect().bottom < mitte ? "Fertig" : "Zum Schluss") : `Schritt ${bei} von ${n}`;
       if (stelle.textContent !== text) stelle.textContent = text;
     };
-    addEventListener("scroll", balken, { passive: true }); aufraeumen = () => removeEventListener("scroll", balken); balken();
+    addEventListener("scroll", balken, { passive: true }); aufraeumen = () => removeEventListener("scroll", balken);
+    if (los) scrollTo(0, los.offsetTop - 56);
+    balken();
   }
   if (d === "plakat") document.fonts.ready.then(() => einpassen(app));
 }
 
-function blaettern() {
+function blaettern(start = 0) {
   const seiten = $$(app, ".seite"), vor = $(app, ".vor"), nach = $(app, ".nach"), stelle = $(app, ".stelle");
   let i = 0;
   const geh = (j) => {
@@ -141,7 +154,7 @@ function blaettern() {
   main.addEventListener("touchend", (e) => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) { if (dx < 0) geh(i + 1); else if (i) geh(i - 1); } }, { passive: true });
   addEventListener("keydown", taste);
   aufraeumen = () => removeEventListener("keydown", taste);
-  geh(0);
+  geh(start);
 }
 
 /* ---------- Alle Themen ---------- */
@@ -149,7 +162,7 @@ const suche = { wort: "", kat: "" };
 const klein = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss");
 async function themen() {
   const p = plan(), wann = Object.fromEntries(p.map((x) => [x.t.id, x])), alle = THEMEN.length;
-  const kachel = (t) => { const g = stand.gelesen[t.id], x = wann[t.id]; return `<li><a class="kachel" href="#/thema/${t.id}" data-kat="${t.kat}">${bild(t)}<b>${t.titel}</b><small>${g ? `<i>${HAKEN}</i>gelesen` : x?.heute ? "<strong>heute dran</strong>" : `${t.min} Minuten`}</small></a></li>`; };
+  const kachel = (t) => { const g = stand.gelesen[t.id], x = wann[t.id]; return `<li><a class="kachel" href="#/thema/${t.id}" data-kat="${t.kat}">${bild(t)}<b>${t.titel}</b><small>${g ? `<i>${HAKEN}</i>gelesen` : x?.heute ? "<strong>heute dran</strong>" : KATEGORIEN[t.kat]}</small></a></li>`; };
   zeige("themen", `<main class="schmal"><h1>Themen</h1><p class="einstieg">Du musst nicht auf den Tag warten. Such dir aus, was dich gerade interessiert.</p>
       <label class="suchfeld">${zeichen('<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/>', 22)}<input type="search" placeholder="Suchen, zum Beispiel Strom" aria-label="Themen durchsuchen" enterkeyhint="search" autocomplete="off"></label>
       <div class="filter" role="group" aria-label="Nach Bereich filtern">${[["", "Alle"], ["offen", "Noch nicht gelesen"], ...Object.entries(KATEGORIEN)].map(([k, n]) => `<button type="button" data-f="${k}">${n}</button>`).join("")}</div>
@@ -203,7 +216,7 @@ function einfuehrung(seite = 1) {
     zeige("intro", `<main class="schmal"><h1>Jeden Tag ein Thema verstehen</h1>
       <div class="vorfuehrung"><button type="button" class="grosskapsel" aria-label="Kapsel drücken"><i></i></button><div class="drin" hidden>${bild(probe)}<b>${probe.titel}</b></div></div>
       <p class="einstieg ansage" aria-live="polite">Drück auf die Kapsel.</p>
-      <ul class="regeln"><li><b>1 Thema am Tag</b>, von Drehstrom bis Zugvögel, ganz ohne Vorwissen</li><li><b>Höchstens 5 Minuten</b>, dann bist du fertig</li><li><b>Zum Anfassen</b>: In jeder Grafik kannst du etwas ziehen oder antippen</li></ul>
+      <ul class="regeln"><li><b>1 Thema am Tag</b>, von Drehstrom bis Zugvögel, ganz ohne Vorwissen</li><li><b>5, 10 oder 15 Minuten</b>, das entscheidest du jeden Tag neu</li><li><b>Zum Anfassen</b>: In jeder Grafik kannst du etwas ziehen oder antippen</li></ul>
       <button type="button" class="knopf weiter">Weiter</button></main>`, { titel: "Willkommen" });
     $(app, ".grosskapsel").addEventListener("click", (e) => {
       e.currentTarget.classList.add("offen"); e.currentTarget.disabled = true;
@@ -253,11 +266,11 @@ const hoehe = {};
 function weg() {
   aufraeumen?.(); aufraeumen = null;
   app.removeAttribute("style");
-  const [, seite, id] = location.hash.split("/"), hier = location.hash || "#/";
+  const [, seite, id, min, sprung] = location.hash.split("/"), hier = location.hash || "#/";
   letzter = heute();
   const zurueck = vorige.startsWith("#/thema/") && hier === woher;
   vorige = hier;
-  if (seite === "thema") { lesen(id); return; }
+  if (seite === "thema") { lesen(id, min, sprung); return; }
   if (seite === "einfuehrung" || neu()) { woher = "#/"; einfuehrung(); return; }
   woher = hier;
   if (seite === "themen") themen(); else if (seite === "einstellungen" || seite === "auswahl") einstellungen(); else start();
