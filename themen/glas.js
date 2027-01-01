@@ -1,115 +1,287 @@
-import { $, $$, bild, zeile, regler, wahl, knopf, lauf, setze, tippbar, wuerfel, T } from "../grafik.js";
-
-const zu = (e, x, y, mehr = "") => { e.style.transform = `translate(${x}px,${y}px)${mehr}`; };
-const FLASCHE = "M-9 -44H9V-22C9 -14 17 -12 17 0V34Q17 40 11 40H-11Q-17 40 -17 34V0C-17 -12 -9 -14 -9 -22Z", GURKE = "M-20 -22H20V34Q20 40 14 40H-14Q-20 40 -20 34ZM-21 -36H21V-24H-21Z";
+import { $, $$, bild, zeile, regler, wahl, knopf, lauf, ruhig, setze, wuerfel, grenze, T } from "../grafik.js";
 
 export const karte = {
   id: "glas", kat: "gemacht", titel: "Wie wird Glas gemacht?", kurz: "Glas",
   deckel: `<path class="fb rand" d="M50 16H82V58C82 72 104 78 104 104V174Q104 184 94 184H38Q28 184 28 174V104C28 78 50 72 50 58Z"/><path class="fa rand" d="M46 10H86V28H46Z"/><path class="lp fett" d="M42 108V164M42 98V97"/><path class="fd rand" d="M98 92H180L170 176Q169 184 160 184H118Q109 184 108 176Z"/><path class="fc rand" d="M102 122H176L170 174Q169 179 160 179H118Q109 179 108 174Z"/><path class="lp fett" d="M118 132L122 164"/>`,
 };
 
+/* ---- Echte Farben der Stoffe und Bausteine, die in mehreren Bildern gleich aussehen ---- */
+const SAND = "#E8C98F", GLUT = "#FF8A2B", GLAS = "#BFE6DF", ZUCKERL = "#F2B33D", ZINN = "#AEB6C2", WASSER = "#8FCBEA";
+const misch = (a, b, q) => `#${[1, 3, 5].map((i) => { const u = parseInt(a.slice(i, i + 2), 16), v = parseInt(b.slice(i, i + 2), 16); return Math.round(u + (v - u) * grenze(q, 0, 1)).toString(16).padStart(2, "0"); }).join("")}`;
+const flammen = (x, y, n, t, g) => Array.from({ length: n }, (_, i) => { const X = x + i * 24, h = g * (20 + 5 * Math.sin(t * 8 + i * 2)); return `<path fill="${i % 2 ? "#FFD23F" : "#F2542D"}" d="M${X - 10} ${y}Q${X - 10} ${(y - h * 0.4).toFixed(1)} ${X} ${(y - h).toFixed(1)}Q${X + 10} ${(y - h * 0.4).toFixed(1)} ${X + 10} ${y}Z"/>`; }).join("");
+// Thermometer mit Grad von 0 bis 2000
+const thermo = (x, marken) => `<rect x="${x - 8}" y="18" width="16" height="132" rx="8" class="fp rand"/><rect id="q" x="${x - 4}" width="8" class="fa"/><circle cx="${x}" cy="156" r="13" class="fa rand"/>${marken.map(([g, t, k]) => `<path class="lt" d="M${x + 8} ${150 - g * 0.064}h7"/>${t.map((u, i) => T(x + 18, 154 - g * 0.064 + i * 14, u, `klein ${k || ""}`)).join("")}`).join("")}`;
+const grad = (s, g) => setze($(s, "#q"), { y: 150 - g * 0.064, height: g * 0.064 + 2 });
+// Netz aus Sandteilchen: 6 mal 4 Stück, dazwischen Verbindungen
+const NETZ = Array.from({ length: 24 }, (_, i) => [30 + (i % 6) * 36, 30 + Math.floor(i / 6) * 40]);
+const BAND = NETZ.flatMap((_, i) => [...(i % 6 < 5 ? [[i, i + 1]] : []), ...(i < 18 ? [[i, i + 6]] : [])]);
+const LOS = [7, 20, 29, 13, 3, 24, 34, 16, 10, 31, 1, 22];
+const koerner = (P) => P.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="${SAND}" class="rand voll"/>`).join("");
+const baender = (P, weg = []) => `<path class="lt dick" d="${BAND.map(([a, b], i) => (weg.includes(i) ? "" : `M${P[a].map((v) => v.toFixed(1)).join(" ")}L${P[b].map((v) => v.toFixed(1)).join(" ")}`)).join("")}"/>`;
+const augenform = (x, y, an = true) => `<g transform="translate(${x} ${y})"><path class="fp rand" d="M-24 0Q0 -26 24 0Q0 26 -24 0Z"/><circle r="10" class="${an ? "fb" : "fd"} rand"/><circle r="4" class="fl"/></g>`;
+const baum = (x, y, g = 1) => `<g transform="translate(${x} ${y}) scale(${g})"><rect x="-6" y="14" width="12" height="38" fill="#9A6A3C" class="rand"/><path fill="#5FA845" class="rand" d="M-28 8A18 18 0 0 1 -20 -22A20 20 0 0 1 20 -22A18 18 0 0 1 28 8Q20 22 0 20Q-20 22 -28 8Z"/></g>`;
+
 export default {
-  einstieg: "Durch Sand kann man nicht durchschauen, durch Glas schon. Dabei ist das eine zum größten Teil das andere, nur einmal sehr heiß gemacht.",
-  schaetz: { f: "Ab wie viel Grad schmilzt reiner Quarzsand?", min: 200, max: 3000, schritt: 50, r: 1700, e: "Grad", w: "Erst jenseits von 1700 Grad. Darum mischt man etwas dazu, das früher schmilzt." },
-  schritte: [
+  einstieg: "Durch Sand kann man nicht durchschauen, durch Glas schon. Dabei ist Glas zum größten Teil genau das: geschmolzener Sand. Was passiert da im Ofen?",
+  schaetz: { f: "Ab wie viel Grad schmilzt reiner Quarzsand?", min: 200, max: 3000, schritt: 50, r: 1700, e: "Grad", w: "Erst bei rund 1700 Grad. Wie man trotzdem mit weniger Hitze auskommt, erfährst du in Teil 1." },
+  teile: [
     {
-      h: "Sand allein ist zu stur",
-      t: ["Glas besteht hauptsächlich aus Quarzsand. Der schmilzt aber erst bei über 1700 Grad, das wäre sehr teuer.",
-        "Deshalb mischt man Soda dazu, das senkt die Temperatur kräftig. Mit Soda allein würde sich das Glas aber in Wasser auflösen. Kalk macht es haltbar. Am leichtesten schmilzt altes Glas, darum kommen auch Scherben hinein."],
-      g(el) {
-        const drin = [false, false, false], r = wuerfel(77), k = Array.from({ length: 70 }, (_, i) => [46 + (i % 14) * 8.6 + r() * 5, 62 + Math.floor(i / 14) * 11 + r() * 6, r()]);
-        const s = bild(el, 340, 232, "Schmelzofen zum Selbermischen mit Thermometer und Wasserprobe", `<path class="fd rand" d="M22 28H186V134H22Z"/><path class="fnacht rand" d="M32 38H176V134H32Z"/><g id="fl"></g><path class="fp rand" d="M40 52H168V108Q168 122 154 122H54Q40 122 40 108Z"/><g id="k" class="duenn"></g><path class="lt dick" d="M40 52V108Q40 122 54 122H154Q168 122 168 108V52"/>
-          <rect x="206" y="24" width="16" height="96" rx="8" class="fp rand"/><rect id="q" x="209.500" width="9" class="fa"/><circle cx="214" cy="126" r="13" class="fa rand"/><path class="lt" d="M222 34H228M222 74H228"/>${T(214, 16, "1700°", "klein mitte")}${T(230, 78, "1200°", "klein")}
-          <g id="w" transform="translate(28 6) scale(.93)"><path class="fb" d="M266 84H330V134H266Z"/><path class="lt dick" d="M266 66V134H330V66"/>${T(298, 56, "im Wasser", "klein mitte")}<g id="p"></g></g>
-          ${["Soda", "Kalk", "Scherben"].map((n, i) => `<g class="s" transform="translate(${62 + i * 108} 184)"><path class="fp rand" d="M-38 40C-46 14 -36 -10 -20 -20L-28 -34H28L20 -20C36 -10 46 14 38 40Z"/><path class="lt dick" d="M-20 -20H20"/>${T(0, 14, n, "mitte")}<text y="32" class="klein mitte"></text></g>`).join("")}`);
-        const z = zeile(el);
-        const mal = () => {
-          const [soda, kalk, alt] = drin, grad = soda ? (alt ? 1150 : 1250) : 1700, h = (grad - 700) * 0.082 + 4;
-          setze($(s, "#q"), { y: 116 - h, height: h });
-          $(s, "#k").innerHTML = (soda ? `<path class="fc" d="M42 68Q74 60 104 68T166 68V108Q166 120 154 120H54Q42 120 42 108Z"/>` : "") + k.map(([x, y, q], i) => (alt && i % 9 === 4 ? `<path class="fb rand" transform="translate(${x.toFixed(1)} ${(y - 1).toFixed(1)}) rotate(${(q * 360).toFixed(0)}) scale(.8)" d="M-13 6L-4 -10L13 -4L4 10Z"/>` : soda && i % 3 ? "" : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(4 + q * 2.5).toFixed(1)}" class="${kalk && i % 4 === 1 ? "fa" : "fc"} rand"/>`)).join("");
-          $(s, "#p").innerHTML = !soda ? T(298, 114, "?", "gross mitte aufb") : kalk ? `<path class="fp rand" d="M280 92H316L312 128H284Z"/><path class="lt" d="M288 98L290 120"/>` : `<path class="fp rand" opacity=".55" d="M282 116Q290 104 298 112T314 118L312 130H284Z"/><g class="voll">${[[276, 102], [288, 96], [300, 100], [310, 94], [320, 106], [294, 106]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.500" class="fp"/>`).join("")}</g>`;
-          $$(s, ".s").forEach((g, i) => { setze(g.firstElementChild, { class: `${drin[i] ? ["fd", "fa", "fb"][i] : "fp"} rand` }); setze(g.children[2], { class: `mitte fett ${drin[i] ? ["", "aufa", "aufb"][i] : ""}` }); g.lastElementChild.textContent = drin[i] ? "ist drin" : ""; setze(g.lastElementChild, { class: `klein mitte ${drin[i] ? ["", "aufa", "aufb"][i] : ""}` }); });
-          z.innerHTML = !soda ? (kalk || alt ? "Es fehlt noch das <b>Soda</b>, das die Temperatur kräftig senkt." : "Nur Sand: Es braucht <b>über 1700 Grad</b>. Tipp auf die Säcke.") : !kalk ? "Schmilzt viel früher, aber in Wasser <b>löst sich das Glas auf</b>. Es fehlt Kalk." : alt ? "Fertig. Die Scherben schmelzen leichter und <b>sparen Energie</b>." : "Jetzt ist es haltbar und schmilzt schon ab etwa <b>1100 bis 1250 Grad</b>.";
-        };
-        lauf(el, (t) => { $(s, "#fl").innerHTML = [0, 1, 2, 3, 4, 5].map((i) => { const x = 46 + i * 23.200, h = 12 + 4 * Math.sin(t * 8 + i * 2); return `<path class="${i % 2 ? "fa" : "fc"}" d="M${x - 11} 134Q${x - 10} ${128 - h * 0.4} ${x} ${132 - h}Q${x + 10} ${128 - h * 0.4} ${x + 11} 134Z"/>`; }).join(""); });
-        tippbar(s, ".s", (i) => { drin[i] = !drin[i]; mal(); }); mal();
-        zeile(el, "Die Temperaturen sind Richtwerte, je nach Glas und Ofen.");
-      },
+      titel: "Wie wird aus Sand Glas?",
+      schritte: [
+        {
+          h: "Glas ist geschmolzener Sand",
+          t: ["Gib Zucker in eine Pfanne und mach sie heiß. Die weißen Körner schmelzen und rinnen zu einer klaren, goldbraunen Masse zusammen. Lässt du sie auskühlen, hast du ein hartes Zuckerl.",
+            "Glas entsteht im Grunde genauso, nur mit Sand statt Zucker. Die Körner schmelzen, rinnen ineinander und erstarren danach als ein einziges Stück. Warum man da durchschauen kann, klären wir in Teil 2."],
+          g(el) {
+            const r = wuerfel(5), K = Array.from({ length: 52 }, (_, i) => [88 + (i % 13) * 13.6 + (Math.floor(i / 13) % 2) * 5 + r() * 3, 128 - Math.floor(i / 13) * 13 - r() * 3]); let art = 0, w = 1, t = 0;
+            const s = bild(el, 340, 184, "Topf über dem Feuer, darin schmelzen Körner", `<g id="f"></g><path class="fp" d="M74 40H266V124Q266 138 252 138H88Q74 138 74 124Z"/><path class="lb fett" d="M100 104H240M100 116H240M100 128H240"/><g id="k" class="duenn"></g><path id="m" class="rand"/><path class="lt fett" d="M74 40V124Q74 138 88 138H252Q266 138 266 124V40"/>`);
+            const z = zeile(el), feuer = () => { $(s, "#f").innerHTML = w > 0 && w < 7 ? flammen(98, 176, 7, t, 1.1) : ""; };
+            const mal = () => {
+              const q = grenze((w - 1) / 4, 0, 1), kalt = grenze((w - 6) / 3, 0, 1), klar = art ? GLAS : ZUCKERL, h = 42 * q;
+              $(s, "#k").innerHTML = q < 1 ? `<path fill="${art ? SAND : "#FFFFFF"}" opacity="${(1 - q).toFixed(2)}" d="M76 ${88 + 6 * q}H264V124Q264 136 252 136H88Q76 136 76 124Z"/>` + K.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${(y + (132 - y) * q * 0.5).toFixed(1)}" r="${(8 * (1 - q * 0.8)).toFixed(1)}" fill="${art ? SAND : "#FFFFFF"}" class="rand"/>`).join("") : "";
+              setze($(s, "#m"), q ? { d: `M76 ${136 - h}H264V124Q264 136 252 136H88Q76 136 76 124Z`, fill: misch(art ? GLUT : ZUCKERL, klar, kalt), opacity: (0.85 - 0.35 * kalt).toFixed(2) } : { d: "M0 0", opacity: 0 });
+              z.innerHTML = w === 0 ? `Kalt: lauter einzelne <b>Körner</b>. Die Streifen dahinter sind verdeckt.` : q < 1 ? "Die Körner <b>schmelzen</b> und rinnen zusammen." : w < 7 ? "Alles ist flüssig. <b>Kein Korn ist mehr übrig.</b>" : w < 10 ? "Das Feuer ist aus, die Masse wird <b>zäh</b>." : `Hart und klar, <b>ein einziges Stück</b>. Du siehst die Streifen dahinter.`; feuer();
+            };
+            lauf(el, (q) => { t = q; feuer(); });
+            wahl(el, ["Zucker", "Sand"], (i) => { art = i; mal(); });
+            regler(el, { name: "Ablauf", min: 0, max: 10, wert: 0, text: (v) => (v === 0 ? "kalt" : v < 7 ? "Feuer an" : v < 10 ? "auskühlen" : "fertig") }, (v) => { w = v; mal(); });
+            zeile(el, "Schematisch. Sand braucht viel mehr Hitze als Zucker, dazu gleich mehr.");
+          },
+        },
+        {
+          h: "Sand braucht enorme Hitze",
+          t: ["Für Zucker reicht die Herdplatte. Reiner Quarzsand schmilzt erst bei rund 1700 Grad. Ein Backrohr schafft etwa 250.",
+            "Der Grund steckt im Inneren. Sand besteht aus winzigen Teilchen, die einander fest halten, wie Knoten in einem Netz. Hitze heißt: Die Teilchen zappeln. Flüssig wird der Sand erst, wenn sie so stark zappeln, dass das Netz nachgibt. Und dieses Netz ist besonders fest."],
+          g(el) {
+            const s = bild(el, 340, 178, "Netz aus Sandteilchen, daneben ein Thermometer", `<g id="n"></g>${thermo(262, [[1700, ["1700°"], "fett"], [250, ["Backrohr"]]])}`), z = zeile(el); let g = 250, t = 0;
+            const mal = () => { const a = 0.6 + (g / 1700) * 4.4, fl = g >= 1700, P = NETZ.map(([x, y], i) => fl ? [x + 15 * Math.sin(t * 1.1 + i * 2.1), y + 12 * Math.cos(t * 0.9 + i * 1.3)] : [x + a * Math.sin(t * 9 + i * 2.1), y + a * Math.cos(t * 8 + i * 1.3)]); $(s, "#n").innerHTML = (fl ? baender(P, BAND.map((_, i) => i).filter((i) => (i + Math.floor(t * 1.5)) % 4)) : baender(P)) + koerner(P); };
+            lauf(el, (q) => { t = q; mal(); });
+            regler(el, { name: "Hitze", min: 0, max: 2000, schritt: 50, wert: 250, text: (w) => `${w} °C` }, (w) => { g = w; grad(s, w); mal(); z.innerHTML = w < 400 ? "Die Teilchen zittern nur ein wenig. <b>Das Netz hält.</b>" : w < 1700 ? "Sie zappeln stärker, aber das Netz <b>hält noch immer</b>." : "Jetzt <b>gibt das Netz nach</b>. Die Teilchen gleiten aneinander vorbei: flüssig."; });
+            zeile(el, "Teilchen riesig vergrößert und vereinfacht.");
+          },
+        },
+        {
+          h: "Soda macht das Netz lockerer",
+          t: ["1700 Grad sind teuer. Darum mischt man <b>Soda</b> dazu, ein weißes Pulver, das du vielleicht als Waschsoda kennst. Teilchen davon drängen sich ins Netz. An diesen Stellen halten die Sandteilchen einander nicht mehr fest.",
+            "Ein Netz mit Löchern gibt früher nach. Je nach Mischung wird die Masse dann schon bei etwa 1300 bis 1600 Grad flüssig. Das ist noch immer sehr heiß, spart aber viel Energie."],
+          g(el) {
+            const s = bild(el, 340, 178, "Netz aus Sandteilchen mit Löchern durch Soda, daneben ein Thermometer", `<g id="n"></g>${thermo(262, [[1700, ["nur Sand"]]])}<text id="g" x="280" class="klein fett"></text>`), z = zeile(el); let n = 0, t = 0;
+            const mal = () => { const weg = LOS.slice(0, n * 2), P = NETZ.map(([x, y], i) => [x + 1.5 * Math.sin(t * 5 + i * 2.1), y + 1.5 * Math.cos(t * 4 + i * 1.3)]); $(s, "#n").innerHTML = baender(P, weg) + koerner(P) + weg.map((b) => { const [p, q] = BAND[b].map((i) => P[i]); return `<circle cx="${((p[0] + q[0]) / 2).toFixed(1)}" cy="${((p[1] + q[1]) / 2).toFixed(1)}" r="7" class="fa rand voll"/>`; }).join(""); };
+            lauf(el, (q) => { t = q; mal(); });
+            regler(el, { name: "Soda", min: 0, max: 6, wert: 0, text: (w) => (w === 0 ? "keines" : w < 3 ? "wenig" : w < 6 ? "mehr" : "viel") }, (w) => { n = w; const g = 1700 - w * 66; grad(s, g); setze($(s, "#g"), { y: 154 - g * 0.064 + (w ? 8 : 0), opacity: w > 1 ? 1 : 0 }); $(s, "#g").textContent = "mit Soda"; mal(); z.innerHTML = w === 0 ? "Ohne Soda ist das Netz <b>dicht</b>. Es braucht die volle Hitze." : w < 6 ? "Die Sodateilchen machen <b>Löcher ins Netz</b>. Es schmilzt früher." : "Viele Löcher: Jetzt reichen etwa <b>1300 Grad</b>."; });
+            zeile(el, "Die kleinen Kugeln sind das Soda. Vereinfacht, die Zwischenwerte sind nur ungefähr.");
+          },
+        },
+        {
+          h: "Kalk macht es wasserfest",
+          t: ["Soda hat einen Haken. Glas nur aus Sand und Soda löst sich in Wasser nach und nach auf, wie ein Zuckerl im Mund. Für ein Trinkglas wäre das keine gute Idee.",
+            "Dagegen hilft <b>Kalk</b>, also gemahlener Kalkstein. Er festigt das lockere Netz wieder, und Wasser kann ihm kaum noch etwas anhaben. Sand, Soda und Kalk sind die Hauptzutaten fast aller Fenster, Flaschen und Trinkgläser."],
+          g(el) {
+            const s = bild(el, 340, 176, "Ein Trinkglas steht in einem Becken mit Wasser", `<path fill="${WASSER}" d="M62 40H278V160H62Z"/><g id="g"></g><path class="lt fett" d="M62 18V160H278V18"/>`), z = zeile(el); let kalk = 0, w = 3; const r = wuerfel(9), P = Array.from({ length: 34 }, () => [78 + r() * 184, 52 + r() * 98]);
+            const mal = () => {
+              const q = kalk ? 0 : w / 10, k = 1 - 0.85 * q;
+              $(s, "#g").innerHTML = `<g class="voll">${P.slice(0, Math.round(34 * q)).map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" class="fp"/>`).join("")}</g>${q < 1 ? `<g transform="translate(170 158) scale(${k.toFixed(2)})" opacity="${(1 - q * 0.5).toFixed(2)}"><path fill="${GLAS}" class="rand" d="M-34 -92H34L${26 - q * 10} 0H${-26 + q * 10}Z"/><path class="lt" d="M-20 -78L-15 -14"/></g>` : ""}`;
+              z.innerHTML = w === 0 ? "Frisch ins Wasser gestellt." : kalk ? "Mit Kalk: Das Glas bleibt, <b>wie es ist</b>." : w < 10 ? "Ohne Kalk: Das Glas <b>wird immer weniger</b>." : "Ohne Kalk: <b>Aufgelöst.</b> Das Glas hat sich im Wasser verteilt.";
+            };
+            wahl(el, ["Ohne Kalk", "Mit Kalk"], (i) => { kalk = i; mal(); });
+            regler(el, { name: "Zeit im Wasser", min: 0, max: 10, wert: 3, text: (v) => (v === 0 ? "Anfang" : v < 5 ? "einige Zeit" : v < 10 ? "lange" : "sehr lange") }, (v) => { w = v; mal(); });
+            zeile(el, "Schematisch. Wie schnell es geht, hängt von Mischung und Temperatur ab.");
+          },
+        },
+        {
+          h: "Weich lässt es sich formen",
+          t: ["Wasser wird bei null Grad zu Eis, an einem festen Punkt. Glas hat so einen Punkt nicht. Beim Abkühlen wird es nur immer zäher: zuerst wie Honig, dann wie Kaugummi, am Ende steinhart.",
+            "In der weichen Zeit dazwischen kann man es blasen, ziehen und pressen. So bekommen Flaschen und Trinkgläser ihre Form. Die glatte Fensterscheibe braucht einen eigenen Trick, der kommt in Teil 3."],
+          g(el) {
+            let w = 5, g = 0, k; const s = bild(el, 340, 176, "Glasbläserpfeife mit einer Blase aus Glas", `<g id="b"></g><path class="lt sehrfett" d="M-6 80H118"/><rect x="18" y="71" width="44" height="18" rx="5" class="fd rand"/>`), z = zeile(el);
+            const mal = (was = "") => {
+              const weich = w > 3 && w < 8, R = 22 + g * 9, f = misch(GLUT, GLAS, (w - 2) / 7), x = 112 + R;
+              $(s, "#b").innerHTML = w <= 3 ? `<path fill="${f}" class="rand" d="M110 66H150Q176 70 174 96Q172 120 176 ${138 + (3 - w) * 8}Q166 ${156 + (3 - w) * 6} 156 ${138 + (3 - w) * 8}Q160 112 146 98Q130 94 110 94Z"/>` : `<circle cx="${x}" cy="80" r="${R}" fill="${f}" class="rand"/>${g ? `<circle cx="${x}" cy="80" r="${R - 9 + g}" class="fp" opacity=".55"/>` : ""}<path class="lp fett" d="M${x - R * 0.45} ${80 - R * 0.5}Q${x - R * 0.2} ${80 - R * 0.72} ${x + R * 0.1} ${80 - R * 0.72}"/>`;
+              z.innerHTML = was || (w <= 3 ? "Wie Honig: Es <b>rinnt von der Pfeife</b>. Noch zu heiß zum Blasen." : weich ? (g === 5 ? "Schön rund. <b>Lass es jetzt auskühlen.</b>" : "Wie Kaugummi: Jetzt lässt es sich <b>formen</b>.") : "Steinhart. Die Form <b>bleibt</b>.");
+            };
+            regler(el, { name: "Auskühlen", min: 0, max: 10, wert: 5, text: (v) => (v <= 3 ? "sehr heiß" : v < 8 ? "weich" : "hart") }, (v) => { w = v; if (w <= 3) g = 0; mal(); });
+            k = knopf(el, "Blasen", () => { if (w > 3 && w < 8) { if (g < 5) g++; mal(); } else mal(w <= 3 ? "Die Luft geht durch, alles <b>tropft davon</b>." : "Da <b>rührt sich nichts</b> mehr. Heiz es wieder auf."); });
+          },
+        },
+      ],
+      merk: "Glas ist geschmolzener Sand. Soda lässt ihn früher schmelzen, Kalk macht das Glas wasserfest. Beim Abkühlen wird es langsam zäh und erstarrt schließlich als ein einziges Stück.",
+      frage: { f: "In einer Glashütte ist das Soda aus. Im Ofen liegt nur Sand bei 1400 Grad. Was passiert?", a: ["Er schmilzt, das Glas wird aber trüb", "Er schmilzt nicht, es ist zu wenig heiß", "Er schmilzt und löst sich in Wasser auf"], r: 1, w: "Ohne Soda ist das Netz im Sand dicht. Es gibt erst bei rund 1700 Grad nach." },
     },
     {
-      h: "Fest, aber ohne Ordnung",
-      t: ["Kühlt man die Schmelze ab, bleibt den Teilchen keine Zeit, sich ordentlich aufzustellen. Sie erstarren einfach dort, wo sie gerade sind.",
-        "In einem Kristall wie Bergkristall sitzt alles in einem regelmäßigen Muster. Im Glas ist es ein Durcheinander, trotzdem hält es fest zusammen. Im Sand streuen die vielen Kornflächen das Licht. Im Glas gibt es keine solchen Flächen, also geht das Licht glatt durch."],
-      g(el) {
-        const r = wuerfel(12), gx = 5, gy = 5, st = Array.from({ length: gx * gy }, () => [(r() - 0.5) * 26, (r() - 0.5) * 24]);
-        const korn = Array.from({ length: 30 }, (_, i) => { const x = 86 + (i % 6) * 34 + (Math.floor(i / 6) % 2 ? 8 : -4) + r() * 4, y = 27 + Math.floor(i / 6) * 37 + r() * 5, n = 7, a0 = r() * 6; return `<path class="fc rand" d="M${Array.from({ length: n }, (_, k) => { const a = a0 + (k * 6.283) / n, R = 16 + r() * 5; return `${(x + R * Math.cos(a)).toFixed(1)} ${(y + R * Math.sin(a)).toFixed(1)}`; }).join("L")}Z"/>`; }).join("");
-        const s = bild(el, 340, 204, "Taschenlampe leuchtet durch Sand, Kristall oder Glas", `<clipPath id="glas-sand"><rect x="72" y="8" width="196" height="188" rx="6"/></clipPath><g id="hell"><path class="fc" opacity=".45" d=""/></g><g id="g"></g><path id="st" class="la fett"/><rect x="72" y="8" width="196" height="188" rx="6" fill="none" class="lt dick"/>
-          <g class="lampe"><rect x="0" y="66" width="60" height="72" fill="transparent"/><path class="fd rand" d="M2 90H34V114H2Z"/><path class="fa rand" d="M34 90L52 74V130L34 114Z"/><circle id="kn" cx="18" cy="102" r="6" class="fp rand voll"/></g><g transform="translate(306 102)"><path class="fp rand" d="M-28 0Q0 -30 28 0Q0 30 -28 0Z"/><circle id="iris" r="12" class="fb rand"/><circle r="5" class="fl"/></g><text id="u" x="306" y="146" class="klein mitte"></text>`);
-        const z = zeile(el); let art = 0, an = true;
-        const mal = () => {
-          let o = art ? "" : `<g clip-path="url(#glas-sand)">${korn}</g>`; const p = (c, q) => { const [dx, dy] = st[q * gx + c]; return [94 + c * 38 + (art > 1 ? dx : 0), 30 + q * 36 + (art > 1 ? dy : 0)].map((v) => +v.toFixed(1)); };
-          if (art) {
-            for (let q = 0; q < gy; q++) for (let c = 0; c < gx; c++) { const a = p(c, q).join(" "), g = art > 1; if (c < gx - 1 && !(g && (c * 7 + q * 3) % 5 === 0)) o += `<path class="lt dick" d="M${a}L${p(c + 1, q).join(" ")}"/>`; if (q < gy - 1 && !(g && (c * 5 + q) % 6 === 0)) o += `<path class="lt dick" d="M${a}L${p(c, q + 1).join(" ")}"/>`; }
-            for (let q = 0; q < gy; q++) for (let c = 0; c < gx; c++) { const [x, y] = p(c, q); o += `<circle cx="${x}" cy="${y}" r="8" class="${(c + q) % 2 ? "fb" : "fa"} rand voll"/>`; }
-          }
-          $(s, "#g").innerHTML = o; setze($(s, "#hell path"), { d: !an ? "" : art ? "M52 78L340 60V144L52 126Z" : "M52 78L112 66V138L52 126Z" });
-          setze($(s, "#st"), { d: an && !art ? "M52 102L88 92L104 62L82 44M52 88L78 74L92 44L74 22M52 116L92 124L112 152L86 176M88 92L118 98L132 84" : "", opacity: 1 });
-          setze($(s, "#iris"), { class: `${an && art ? "fc" : "fd"} rand` }); setze($(s, "#kn"), { class: `${an ? "fc" : "fp"} rand voll` }); $(s, "#u").textContent = an && art ? "hell" : "dunkel";
-          z.innerHTML = !an ? "Licht aus. Tipp auf die Lampe." : ["Jede Kornfläche <b>lenkt das Licht ab</b>, hinten kommt nichts Klares an.", "Jedes Teilchen hat seinen <b>festen Platz</b>. Das Licht geht durch.", "Alles <b>durcheinander</b>, mitten in der Bewegung erstarrt. Trotzdem geht das Licht glatt durch."][art];
-        };
-        zeile(el, "Tipp auch auf die Lampe. Teilchen stark vergrößert.");
-        wahl(el, ["Sand", "Kristall", "Glas"], (i) => { art = i; mal(); });
-        tippbar(s, ".lampe", () => { an = !an; mal(); });
-      },
+      titel: "Warum kann man durch Glas durchschauen?",
+      schritte: [
+        {
+          h: "Licht muss gerade durchkommen",
+          t: ["Draußen vor dem Fenster steht ein Baum. Licht prallt von ihm ab und fliegt geradeaus in dein Auge. So siehst du ihn. Was kann dazwischen schiefgehen?",
+            "Ein Holzbrett schluckt das Licht oder wirft es zurück. Vom Baum siehst du nichts. Butterbrotpapier lässt es zwar durch, lenkt es aber in alle Richtungen ab. Dann siehst du nur hellen Nebel. Glas darf das Licht also weder ablenken noch schlucken."],
+          g(el) {
+            const s = bild(el, 340, 190, "Licht fliegt von einem Baum durch eine Platte zum Auge", `${baum(44, 124)}<g id="l"></g><g id="p"></g>${augenform(304, 138)}<g id="b"></g>${T(286, 92, "du siehst", "klein mitte")}`), z = zeile(el);
+            wahl(el, ["Brett", "Papier", "Glas"], (i) => {
+              const an = [[70, 96], [74, 116], [70, 136]], y = [113.8, 125.1, 136.8];
+              $(s, "#l").innerHTML = an.map(([a, b], j) => `<path class="la dick" d="M${a} ${b}L160 ${y[j]}${i === 2 ? `L282 138` : ""}"/>`).join("") + (i === 1 ? y.map((v, j) => [-64, -30, 8, 40, 66].map((w) => { const q = ((w + j * 9) * Math.PI) / 180; return `<path class="la" d="M172 ${v}l${(52 * Math.cos(q)).toFixed(1)} ${(52 * Math.sin(q)).toFixed(1)}"/>`; }).join("")).join("") : "");
+              $(s, "#p").innerHTML = `<rect x="158" y="16" width="16" height="164" fill="${["#B98552", "#F4EFE2", GLAS][i]}" ${i === 2 ? 'fill-opacity=".7"' : ""} class="rand"/>`;
+              $(s, "#b").innerHTML = `<circle cx="286" cy="44" r="36" fill="${["#B98552", "#F4EFE2", "#BEE3F5"][i]}" class="rand"/>${i === 2 ? baum(286, 40, 0.62) : ""}`;
+              z.innerHTML = ["Das Brett <b>lässt nichts durch</b>. Du siehst nur Holz.", "Das Papier <b>lenkt das Licht ab</b>. Der Baum ist nicht mehr zu erkennen.", "Das Licht kommt <b>gerade durch</b>. Du siehst den Baum."][i];
+            });
+          },
+        },
+        {
+          h: "Jede Oberfläche lenkt Licht ab",
+          t: ["Nimm ein klares Zuckerl und zerstoß es. Das Pulver ist weiß, und du siehst nicht mehr durch. Dabei ist jeder Krümel für sich noch klar. Was hat sich geändert?",
+            "Aus einem Stück sind tausende geworden, und jeder Krümel hat eigene Oberflächen. An jeder ändert das Licht ein wenig die Richtung oder prallt ab. Bei einer stört das kaum. Bei hunderten hintereinander ist vom geraden Weg nichts übrig. Deshalb ist auch Sand undurchsichtig."],
+          g(el) {
+            const s = bild(el, 340, 184, "Licht trifft auf ein Zuckerl, das immer feiner zerstoßen wird", `<g class="zu"></g><g id="k"></g><g id="l"></g>${augenform(308, 92)}`), z = zeile(el), S = [1, 2, 3, 5, 7, 10];
+            regler(el, { name: "Zerstoßen", min: 0, max: 5, wert: 0, text: (i) => ["ganz", "große Brocken", "Brocken", "Krümel", "feine Krümel", "Pulver"][i] }, (i) => {
+              const n = S[i], m = Math.max(1, Math.round(n * 0.8)), r = wuerfel(17 + i), b = 150 / n, h = 128 / m, d = Math.min(b, h) * 0.18, E = Array.from({ length: (n + 1) * (m + 1) }, (_, j) => { const x = j % (n + 1), y = Math.floor(j / (n + 1)); return [90 + x * b + (x && x < n ? (r() - 0.5) * 2 * d : 0), 28 + y * h + (y && y < m ? (r() - 0.5) * 2 * d : 0)]; });
+              const q = Math.min(3, b * 0.1), e = (x, y, dx, dy) => { const p = E[y * (n + 1) + x]; return `${(p[0] + (i ? dx * q : 0)).toFixed(1)} ${(p[1] + (i ? dy * q : 0)).toFixed(1)}`; };
+              let k = ""; for (let y = 0; y < m; y++) for (let x = 0; x < n; x++) k += `M${e(x, y, 1, 1)}L${e(x + 1, y, -1, 1)}L${e(x + 1, y + 1, -1, -1)}L${e(x, y + 1, 1, -1)}Z`;
+              $(s, "#k").innerHTML = `<path fill="${misch(ZUCKERL, "#FFFFFF", i / 3)}" ${i < 2 ? 'fill-opacity=".75"' : ""} class="rand" d="${k}"/>`;
+              let an = 0; $(s, "#l").innerHTML = [62, 92, 122].map((y0) => {
+                let x = 90, y = y0, a = 0, p = `M6 ${y0}H90`, raus = false;
+                for (let j = 0; j < n && !raus; j++) { const nx = x + b * Math.cos(a), ny = y + b * Math.sin(a); if (ny < 30 || ny > 154) { raus = true; p += `l${(46 * Math.cos(a)).toFixed(1)} ${(46 * Math.sin(a)).toFixed(1)}`; break; } x = nx; y = ny; p += `L${x.toFixed(1)} ${y.toFixed(1)}`; if (i && j < n - 1) a = grenze(a + (r() - 0.5) * (1.1 + i * 0.45), -2.6, 2.6); if (x < 92) { raus = true; p += `l-40 ${(40 * Math.tan(a - Math.PI)).toFixed(1)}`; } }
+                if (!raus) { const X = 276, Y = y + (X - x) * Math.tan(a); if (Math.abs(a) < 1.2 && Math.abs(Y - 92) < 42) an++; p += Math.abs(a) < 1.2 ? `L${X} ${Y.toFixed(1)}` : `l${(40 * Math.cos(a)).toFixed(1)} ${(40 * Math.sin(a)).toFixed(1)}`; }
+                return `<path class="la dick" d="${p}"/>`;
+              }).join("");
+              z.innerHTML = i === 0 ? "Ein Stück: Das Licht fliegt <b>gerade durch</b>." : i < 3 ? "Ein paar Oberflächen: Das Licht <b>knickt ab</b>." : "Viele Oberflächen: Das Licht geht <b>kreuz und quer</b>. Das Zuckerl wirkt jetzt weiß.";
+            });
+            zeile(el, "Nur drei Lichtstrahlen und wenige Krümel gezeichnet. Echtes Pulver hat viel mehr.");
+          },
+        },
+        {
+          h: "Im Glas gibt es keine Körner",
+          t: ["Beim Schmelzen rinnen die Sandkörner ineinander, und die Oberflächen dazwischen verschwinden. Übrig bleiben zwei: die vordere und die hintere der Scheibe.",
+            "Beim Auskühlen könnten wieder Körner wachsen. Das kennst du von altem Honig, der trüb wird. Beim Glas passiert das normalerweise nicht. Es wird so rasch zäh, dass sich die Teilchen nicht mehr ordnen können. Sie bleiben einfach, wo sie gerade sind. Fest ist es trotzdem."],
+          g(el) {
+            const V = [[[72, 16], [176, 16], [160, 84], [72, 96]], [[180, 16], [268, 16], [268, 74], [164, 84]], [[72, 100], [160, 88], [184, 156], [72, 156]], [[164, 88], [268, 78], [268, 156], [188, 156]]], W = [0.2, 0.75, 1.15, -0.2];
+            const drin = (P, x, y, m) => P.every((a, i) => { const b = P[(i + 1) % 4], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / l > m; });
+            const ordnung = V.flatMap((P, k) => { const mx = P.reduce((u, p) => u + p[0], 0) / 4, my = P.reduce((u, p) => u + p[1], 0) / 4, c = Math.cos(W[k]), d = Math.sin(W[k]), o = []; for (let i = -6; i < 7; i++) for (let j = -6; j < 7; j++) { const x = mx + (i * c - j * d) * 17, y = my + (i * d + j * c) * 17; if (drin(P, x, y, 7)) o.push([x, y]); } return o; });
+            const r = wuerfel(8), wirr = []; for (let v = 0; v < 2500 && wirr.length < 84; v++) { const p = [81 + r() * 178, 25 + r() * 122]; if (wirr.every((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) > 14)) wirr.push(p); }
+            const s = bild(el, 340, 172, "Teilchen in Sandkörnern, in der Schmelze und im Glas, Licht geht durch", `<g id="g"></g><g id="p"></g><path id="l" class="la fett"/>${augenform(308, 86)}`), z = zeile(el); let art = 0, t = 0;
+            const punkte = () => { $(s, "#p").innerHTML = (art ? wirr : ordnung).map(([x, y], i) => { const a = art === 1 ? 5 : 0; return `<circle cx="${(x + a * Math.sin(t * 1.6 + i * 2.1)).toFixed(1)}" cy="${(y + a * Math.cos(t * 1.3 + i * 1.7)).toFixed(1)}" r="5.500" fill="${SAND}" class="rand voll"/>`; }).join(""); };
+            lauf(el, (q) => { if (art === 1) { t = q; punkte(); } });
+            wahl(el, ["Sand", "Schmelze", "Glas"], (i) => {
+              art = i; punkte();
+              $(s, "#g").innerHTML = i ? `<rect x="72" y="16" width="196" height="140" fill="${i === 1 ? GLUT : GLAS}" class="rand"/>` : V.map((P) => `<path d="M${P.map((p) => p.join(" ")).join("L")}Z" class="fp rand"/>`).join("");
+              setze($(s, "#l"), { d: i ? "M4 62H280M4 110H280" : "M4 62H72L166 84L196 156L204 168M4 110H72L161 92L140 16L136 4" });
+              z.innerHTML = ["Vier Körner. An jeder Grenze <b>knickt das Licht ab</b>.", "Geschmolzen: Alles rinnt durcheinander, <b>keine Grenzen mehr</b>.", "Erstarrt mitten im Durcheinander. <b>Fest, aber ohne Körner.</b>"][i];
+            });
+            zeile(el, "Stark vergrößert. In einem echten Korn sind unvorstellbar viele Teilchen.");
+          },
+        },
+        {
+          h: "Glas schluckt kaum Licht",
+          t: ["Bleibt die zweite Gefahr, das Schlucken. Licht kommt in winzigen Päckchen an. Manche Stoffe schlucken so ein Päckchen, aber nur, wenn es für ihre Teilchen die passende Stärke hat.",
+            "Für die Teilchen im Glas sind die Päckchen von sichtbarem Licht zu schwach. Es passiert nichts, das Licht fliegt weiter. Unsichtbares <b>UV-Licht</b> von der Sonne hat stärkere Päckchen. Davon bleibt ein Teil im Fenster hängen."],
+          g(el) {
+            const L = [["Rot", "#E5352B", 6], ["Grün", "#2FA84F", 8], ["Blau", "#2F6BE0", 10], ["starkes UV", "#8E4FD0", 14]]; let n = 0, t = 0;
+            const s = bild(el, 340, 168, "Lichtpäckchen fliegen auf eine Glasscheibe zu", `<g class="zu"></g><rect x="152" y="8" width="44" height="152" fill="${GLAS}" class="rand"/><g id="t"></g><g id="p"></g>`), z = zeile(el);
+            const mal = () => {
+              const uv = n === 3; let an = [0, 0, 0, 0];
+              $(s, "#p").innerHTML = [0, 1, 2, 3].map((r) => [0, 1, 2].map((i) => { const x = ((((t * 70 + i * 124 + r * 57) % 372) + 372) % 372) - 16; if (uv && x > 168) { if (x < 200) an[r] = 1; return ""; } return `<circle cx="${x.toFixed(1)}" cy="${30 + r * 36}" r="${L[n][2]}" fill="${L[n][1]}" class="rand"/>`; }).join("")).join("");
+              $(s, "#t").innerHTML = an.map((a, r) => `<circle cx="${(174 + (a ? 4 * Math.sin(t * 40) : 0)).toFixed(1)}" cy="${30 + r * 36}" r="${a ? 14 : 9}" ${a ? 'class="fc rand voll"' : `fill="${SAND}" class="rand voll"`}/>`).join("");
+            };
+            lauf(el, (q) => { t = q; mal(); });
+            regler(el, { name: "Licht", min: 0, max: 3, wert: 1, text: (i) => L[i][0] }, (i) => { n = i; mal(); z.innerHTML = i < 3 ? "Sichtbares Licht ist zu schwach. Es fliegt <b>einfach durch</b>." : "Diese Päckchen sind stark genug. Die Teilchen <b>schlucken sie</b>."; });
+            zeile(el, "Größere Kugel heißt stärkeres Päckchen. Schematisch. Schwächeres UV-Licht kommt durch Fensterglas durch.");
+          },
+        },
+      ],
+      merk: "Im Glas gibt es innen keine Körner, an deren Oberflächen das Licht abgelenkt wird. Und sichtbares Licht wird kaum geschluckt. Also kommt es gerade durch.",
+      frage: { f: "Du reibst eine Fensterscheibe mit Schleifpapier ab. Sie wird weiß und trüb. Warum?", a: ["Das Glas schluckt jetzt fast das ganze Licht", "Im Glas sind durch das Reiben Körner gewachsen", "Viele kleine Kratzer lenken das Licht ab"], r: 2, w: "Aus einer glatten Oberfläche sind viele kleine, schiefe geworden. Innen ist das Glas so klar wie vorher. Viele matte Badfenster funktionieren genauso." },
     },
     {
-      h: "Fenster schwimmen auf Zinn",
-      t: ["Wie bekommt man eine Scheibe ganz glatt? Man lässt sie schwimmen. Das flüssige Glas rinnt auf ein Bad aus geschmolzenem Zinn. Zinn ist schwerer, also liegt das Glas obenauf und wird von selbst eben.",
-        "Am Ende kommt ein endloses Band heraus, das abkühlt und zugeschnitten wird. Zieht man schneller, wird das Glas dünner. Das heißt Floatglas, vom englischen Wort für schwimmen."],
-      g(el) {
-        let v = 5, h = 10; const stapel = [];
-        const s = bild(el, 340, 200, "Glasband schwimmt über ein Zinnbad und wird zugeschnitten", `<g class="zu"></g><path class="fd rand" d="M4 26H64V82H4Z"/><path class="fnacht rand" d="M14 40H50V72H14Z"/><g id="fl"></g><path class="fc rand" d="M54 72H74V96H64V82H54Z"/><rect x="60" y="92" width="184" height="58" class="fd rand"/><rect x="66" y="98" width="172" height="46" class="fb"/>${T(152, 126, "flüssiges Zinn", "mitte aufb")}
-          <rect id="g" x="64" width="236" class="fc rand"/><g id="str"></g><g id="r"></g><g id="m" style="transition:transform .16s"><path class="fa rand" d="M288 26H312V50L300 66L288 50Z"/><path class="lt dick" d="M300 6V26"/></g><path class="lt dick" d="M262 190H338"/><g id="p"></g>`);
-        const z = zeile(el); let ph = 0, vor = 0;
-        lauf(el, (t) => {
-          ph += (t - vor) * v * 9; vor = t;
-          $(s, "#r").innerHTML = [252, 278].map((x) => `<g transform="translate(${x} 110) rotate(${(ph * 4).toFixed(1)})"><circle r="11" class="fp rand voll"/><path class="lt dick" d="M0 0V-9"/></g>`).join("");
-          $(s, "#str").innerHTML = [0, 1, 2, 3, 4].map((i) => `<path class="lt" d="M${(76 + ((ph + i * 44) % 206)).toFixed(1)} ${(98 - h / 2).toFixed(1)}h9"/>`).join("");
-          $(s, "#fl").innerHTML = [23, 32, 41].map((x, i) => { const f = 18 + 5 * Math.sin(t * 9 + i * 2); return `<path class="${i % 2 ? "fc" : "fa"}" d="M${x - 8} 72Q${x - 8} ${68 - f * 0.3} ${x} ${72 - f}Q${x + 8} ${68 - f * 0.3} ${x + 8} 72Z"/>`; }).join("");
-        });
-        const stelle = () => { let y = 189; $(s, "#p").innerHTML = stapel.map((d) => { y -= d + 2; return `<rect x="270" y="${y.toFixed(1)}" width="60" height="${d.toFixed(1)}" class="fc rand"/>`; }).join(""); };
-        const dick = (w) => (w < 4 ? "dickes" : w < 8 ? "normales" : "dünnes");
-        regler(el, { name: "Zugtempo", min: 1, max: 10, wert: 4, text: (w) => (w < 4 ? "langsam" : w < 8 ? "mittel" : "schnell") }, (w) => { v = w; h = 24 / w ** 0.75; setze($(s, "#g"), { y: 98 - h, height: h }); z.innerHTML = w < 4 ? "Langsam gezogen: <b>dickes</b> Glas." : w < 8 ? "Normales Fensterglas." : "Schnell gezogen: <b>dünnes</b> Glas."; });
-        knopf(el, "Scheibe abschneiden", () => { if (stapel.length === 4) stapel.length = 0; stapel.push(h * 0.6); stelle(); const m = $(s, "#m"); zu(m, 0, 28); setTimeout(() => zu(m, 0, 0), 190); z.innerHTML = `Ab auf den Stapel: <b>${dick(v)}</b> Glas, von selbst ganz eben. ${stapel.length === 4 ? "Der Stapel ist voll." : "Ändere das Tempo und schneid noch eine ab."}`; });
-      },
-    },
-    {
-      h: "Endlos im Kreis",
-      t: ["Glas lässt sich beliebig oft einschmelzen, ohne schlechter zu werden. Jedes Prozent Altglas im Ofen spart etwa 0,2 bis 0,3 Prozent Energie.",
-        "In Deutschland stecken in grünen Flaschen bis zu 86 Prozent Altglas. Bei weißen sind es rund 66, weil schon ein bisschen buntes Glas die Farbe verdirbt. Darum gibt es getrennte Container."],
-      g(el) {
-        const p = [["Farbloses Gurkenglas", 0, "fp", GURKE], ["Grüne Weinflasche", 1, "fb", FLASCHE], ["Leicht grünliche Flasche", 1, "fb", FLASCHE, 0.35], ["Farblose Saftflasche", 0, "fp", FLASCHE], ["Braunes Glas", 1, "fa", GURKE], ["Farbloses Marmeladeglas", 0, "fp", GURKE]]; let n = 0, fehler = 0, wo = [[], []];
-        const s = bild(el, 340, 226, "Zwei Altglascontainer und eine Flasche zum Einsortieren", `<path class="ld dick" d="M4 216H336"/>${["Weißglas", "Buntglas"].map((t, i) => `<g class="c" transform="translate(${70 + i * 200} 150)"><path class="${i ? "fb" : "fd"} rand" d="M-60 64V-30C-60 -62 60 -62 60 -30V64Z"/><circle cy="-28" r="17" class="fnacht rand"/><rect x="-46" y="-4" width="92" height="40" rx="4" class="fp rand"/><g class="v"></g>${T(0, 56, t, `mitte fett ${i ? "aufb" : ""}`)}</g>`).join("")}<g id="f" style="transition:transform .35s ease-in"><g id="ff"></g></g><text id="zahl" x="170" y="200" class="mitte fett"></text>`);
-        const z = zeile(el), form = ([, , f, d, o], g = 1) => `<g transform="scale(${g})"><path class="fp" d="${d}"/><path class="${f} rand" ${o ? `fill-opacity="${o}"` : ""} d="${d}"/><path class="lt" d="M-9 8V30"/></g>`;
-        const frage = () => (n < p.length ? `<b>${p[n][0]}:</b> In welchen Container?` : `<b>Alles sortiert</b>, ${fehler ? `${fehler === 1 ? "einmal" : `${fehler}-mal`} danebengegriffen.` : "ganz ohne Fehler."} Tipp auf einen Container für eine neue Runde.`);
-        const mal = (vorn = "") => {
-          const f = $(s, "#f"); f.style.transition = "none"; zu(f, 170, 62); f.getBoundingClientRect(); f.style.transition = "";
-          $(s, "#ff").innerHTML = n < p.length ? form(p[n], 1.2) : ""; $$(s, ".v").forEach((g, i) => { g.innerHTML = wo[i].map((k, j) => `<g transform="translate(${-28 + j * 28} 16)">${form(p[k], 0.4)}</g>`).join(""); });
-          $(s, "#zahl").textContent = `${n}/${p.length}`; z.innerHTML = vorn + frage();
-        };
-        let ruht = false;
-        tippbar(s, ".c", (i) => {
-          if (ruht) return;
-          if (n === p.length) { n = fehler = 0; wo = [[], []]; mal(); return; }
-          if (p[n][1] !== i) { fehler++; z.innerHTML = p[n][1] ? "<b>Halt.</b> Schon ein bisschen Farbe verdirbt das weiße Glas. Auch leicht gefärbtes gehört ins Buntglas." : "<b>Schade drum.</b> Farbloses Glas wird im Weißglas gebraucht."; return; }
-          ruht = true; zu($(s, "#f"), 70 + i * 200, 122, " scale(.3)"); setTimeout(() => { wo[i].push(n); n++; ruht = false; mal("Passt. "); }, 360);
-        });
-        mal();
-      },
+      titel: "Wie wird eine Scheibe so glatt?",
+      schritte: [
+        {
+          h: "Ein Tisch ist nie glatt genug",
+          t: ["In Teil 1 hast du gesehen, wie Sand, Soda und Kalk zu Glas schmelzen. Jetzt soll daraus eine Scheibe werden. Gießt du die Masse auf einen Tisch, drückt sich jede Unebenheit in die Unterseite. Auch eine Walze hinterlässt Spuren.",
+            "Durch so eine Scheibe siehst du alles verzerrt. Früher musste man gute Scheiben daher mühsam schleifen und polieren. Gesucht war also eine Unterlage, die von selbst ganz glatt ist."],
+          g(el) {
+            const s = bild(el, 340, 168, "Glas auf einem unebenen Tisch, daneben der Blick durch die Scheibe", `<path id="t" class="fd rand"/><path id="g" class="rand" fill="${GLAS}"/><rect x="234" y="24" width="92" height="112" fill="#BEE3F5" class="rand"/><path id="h" fill="#F3D9B1" class="rand"/><path id="d" fill="#C8553D" class="rand"/><path id="w" class="lt dick"/><rect x="234" y="24" width="92" height="112" fill="none" class="lt fett"/>${T(280, 160, "Blick durch", "klein mitte")}${T(116, 160, "Tisch", "klein mitte")}`), z = zeile(el);
+            regler(el, { name: "Tisch", min: 0, max: 5, wert: 3, text: (w) => (w === 0 ? "vollkommen glatt" : w < 3 ? "fast glatt" : "uneben") }, (w) => {
+              const f = (x) => 92 + w * 1.5 * (Math.sin(x / 9) + 0.6 * Math.sin(x / 4.3 + 1)), P = Array.from({ length: 91 }, (_, i) => `${16 + i * 2.2} ${f(16 + i * 2.2).toFixed(1)}`), v = (x, y) => `${(x + w * Math.sin(y / 7 + x / 30)).toFixed(1)} ${(y + w * 0.6 * Math.sin(x / 6)).toFixed(1)}`, zug = (Q) => Q.flatMap(([a, b], i) => { const [c, d] = Q[(i + 1) % Q.length]; return Array.from({ length: 10 }, (_, j) => v(a + ((c - a) * j) / 10, b + ((d - b) * j) / 10)); }).join("L");
+              setze($(s, "#t"), { d: `M16 140L${P.join("L")}L214 140Z` }); setze($(s, "#g"), { d: `M16 66H214L${[...P].reverse().join("L")}Z` });
+              setze($(s, "#h"), { d: `M${zug([[252, 78], [308, 78], [308, 124], [252, 124]])}Z` }); setze($(s, "#d"), { d: `M${zug([[246, 78], [280, 46], [314, 78]])}Z` }); setze($(s, "#w"), { d: `M${zug([[272, 96], [288, 96], [288, 112], [272, 112]])}Z` });
+              z.innerHTML = w === 0 ? "Nur ein vollkommen glatter Tisch gäbe ein <b>klares Bild</b>. So einen gibt es nicht." : w < 3 ? "Schon kleine Unebenheiten <b>verziehen das Haus</b> dahinter." : "Die Unterseite übernimmt jeden Buckel. Das Haus wirkt <b>wellig</b>.";
+            });
+            zeile(el, "Stark übertrieben gezeichnet.");
+          },
+        },
+        {
+          h: "Glas schwimmt wie ein Fettauge",
+          t: ["Schau in eine klare Suppe. Oben schwimmen flache, glatte Fettaugen. Niemand hat sie glatt gestrichen. Eine ruhige Flüssigkeit ist von selbst eben, und was darauf schwimmt, breitet sich flach aus.",
+            "Genau so macht man Fensterglas. Die geschmolzene Masse rinnt auf ein Bad aus flüssigem Zinn und schwimmt dort. Oben und unten wird sie von selbst eben. Das Ergebnis heißt <b>Floatglas</b>, vom englischen Wort für schwimmen."],
+          g(el) {
+            let art = 0, w = 1; const s = bild(el, 340, 170, "Ein Klecks breitet sich auf einer Flüssigkeit flach aus", `<g id="b"></g><path id="k" class="rand"/>`), z = zeile(el);
+            const mal = () => {
+              const q = w / 10, B = 40 + 78 * q, H = 1500 / B, o = 86 - H * 0.7, u = 86 + H * 0.5, e = Math.min(H * 0.6, 22);
+              $(s, "#b").innerHTML = art ? `<path fill="${ZINN}" d="M36 86H304V150H36Z"/><path class="lt fett" d="M36 62V150H304V62"/>${T(170, 138, "flüssiges Zinn", "klein mitte").replace("<text", '<text style="fill:#1B2230"')}` : `<path fill="#F0CF7A" d="M34 86H306Q296 154 222 156H118Q44 154 34 86Z"/><path class="lt fett" d="M28 62Q32 154 118 156H222Q308 154 312 62"/>${T(170, 138, "Suppe", "klein mitte").replace("<text", '<text style="fill:#1B2230"')}`;
+              setze($(s, "#k"), { fill: art ? GLUT : "#FFF0B0", d: `M${170 - B + e} ${o}H${170 + B - e}Q${170 + B} ${o} ${170 + B} 86Q${170 + B} ${u} ${170 + B - e} ${u}H${170 - B + e}Q${170 - B} ${u} ${170 - B} 86Q${170 - B} ${o} ${170 - B + e} ${o}Z` });
+              z.innerHTML = w < 3 ? `Ein dicker Klecks ${art ? "Glas" : "Fett"}, gerade erst hineingeronnen.` : w < 8 ? "Er <b>breitet sich aus</b>, ganz von selbst." : `Flach und eben, oben wie unten. <b>Niemand hat nachgeholfen.</b>`;
+            };
+            wahl(el, ["Suppe", "Glasfabrik"], (i) => { art = i; mal(); });
+            regler(el, { name: "Abwarten", min: 0, max: 10, wert: 1, text: (v) => (v < 3 ? "am Anfang" : v < 8 ? "kurz danach" : "fertig") }, (v) => { w = v; mal(); });
+            zeile(el, "Von der Seite gesehen, Dicke stark übertrieben.");
+          },
+        },
+        {
+          h: "Warum gerade Zinn?",
+          t: ["Die Flüssigkeit darunter muss schwerer sein als Glas, sonst geht es unter. Sie muss die Hitze aushalten, Wasser würde sofort verdampfen. Und sie muss flüssig bleiben, bis das Glas fest ist. Eisen wäre da längst hart.",
+            "Zinn kann alles drei. Es ist schon ab 232 Grad flüssig. Das Glas kühlt auf dem Bad ab und ist bei etwa 600 Grad fest genug, dass man es abheben kann. Das Zinn darunter ist dann noch immer flüssig."],
+          g(el) {
+            let art = 0, g = 1000, t = 0; const s = bild(el, 340, 182, "Heißes Glas über einem Becken mit Wasser, Eisen oder Zinn", `<g id="u"></g><g id="d"></g><g id="g"></g><path class="lt fett" d="M40 70V164H300V70"/>`), z = zeile(el);
+            const dampf = () => { $(s, "#d").innerHTML = art ? "" : [0, 1, 2, 3, 4, 5].map((i) => { const q = ((ruhig() ? 1 : t) * 0.5 + i * 0.37) % 1, x = 66 + i * 42; return `<path class="ld fett" opacity="${(1 - q).toFixed(2)}" d="M${x} ${(96 - q * 62).toFixed(1)}q-9 -9 0 -17t0 -17"/><circle cx="${x + 12}" cy="${(160 - q * 58).toFixed(1)}" r="5" class="fp rand voll"/>`; }).join(""); };
+            const mal = () => {
+              const fest = g <= 600, f = misch(GLAS, GLUT, (g - 550) / 450), hoch = art === 2 && fest ? 18 : 0;
+              $(s, "#u").innerHTML = art === 0 ? `<rect x="42" y="100" width="256" height="62" fill="${WASSER}"/>` : art === 1 ? `<path fill="#7C828C" class="rand" d="M42 96L70 92L96 98L128 91L160 97L196 92L226 98L262 91L298 96V162H42Z"/>` : `<rect x="42" y="92" width="256" height="70" fill="${ZINN}"/><path class="lt" d="M42 92H298"/>`;
+              $(s, "#g").innerHTML = art === 0 ? `<g transform="rotate(7 170 138)"><rect x="80" y="128" width="180" height="18" rx="5" fill="${f}" class="rand"/></g>` : art === 1 ? `<path fill="${f}" class="rand" d="M80 76H260V92L226 98L196 92L160 97L128 91L96 98L80 95Z"/>` : `<rect x="80" y="${80 - hoch}" width="180" height="18" rx="${fest ? 2 : 6}" fill="${f}" class="rand"/>${hoch ? `<path class="la fett" d="M170 52V26M160 36L170 26L180 36"/>` : ""}`;
+              z.innerHTML = art === 0 ? "Wasser <b>kocht weg</b>, und das Glas geht unter." : art === 1 ? "Eisen ist hier schon <b>hart und uneben</b>, wieder nur ein Tisch." : fest ? "Glas fest, Zinn noch flüssig: <b>Abheben geht</b>." : "Das Glas <b>schwimmt</b> und kühlt langsam ab."; dampf();
+            };
+            lauf(el, (q) => { t = q; dampf(); });
+            wahl(el, ["Wasser", "Eisen", "Zinn"], (i) => { art = i; mal(); });
+            regler(el, { name: "Hitze", min: -1000, max: -600, schritt: 50, wert: -1000, text: (v) => `${-v} °C` }, (v) => { g = -v; mal(); });
+          },
+        },
+        {
+          h: "Ein Band, das nicht aufhört",
+          t: ["Vorne rinnt ständig neues Glas auf das Zinn. Hinten ziehen Rollen das fest gewordene Glas heraus. So entsteht eine einzige endlose Scheibe.",
+            "Ließe man das Glas in Ruhe, würde es etwa sieben Millimeter dick. Auch ein Fettauge breitet sich ja nicht beliebig weit aus. Ziehen die Rollen schneller, wird das Band dünner. Mit dem Tempo stellt man also ein, wie dick die Scheibe wird."],
+          g(el) {
+            let v = 4, h = 8, ph = 0, vor = 0;
+            const s = bild(el, 340, 164, "Glasband schwimmt auf Zinn und wird von Rollen gezogen", `<g class="zu"></g><defs><linearGradient id="glas-band" x1="0" x2="1"><stop offset="0" stop-color="${GLUT}"/><stop offset=".7" stop-color="${GLAS}"/></linearGradient></defs><rect x="58" y="86" width="170" height="54" fill="${ZINN}" class="rand"/><path class="fd rand" d="M4 14H54V72H4Z"/><path class="fnacht rand" d="M12 26H46V64H12Z"/><g id="f"></g><path fill="${GLUT}" class="rand" d="M46 52H72V86H62V64H46Z"/><path id="g" fill="url(#glas-band)" class="rand"/><g id="m"></g><g id="r"></g>${T(143, 160, "flüssiges Zinn", "klein mitte")}${T(286, 160, "Rollen", "klein mitte")}`), z = zeile(el);
+            lauf(el, (t) => {
+              ph += (t - vor) * v * 9; vor = t; $(s, "#f").innerHTML = flammen(20, 64, 2, t, 0.9);
+              $(s, "#m").innerHTML = [0, 1, 2, 3, 4, 5].map((i) => `<path class="lt" d="M${(70 + ((ph + i * 46) % 276)).toFixed(1)} ${(86 - h / 2).toFixed(1)}h10"/>`).join("");
+              $(s, "#r").innerHTML = [252, 286, 320].map((x) => `<g transform="translate(${x} 101) rotate(${((ph / 15) * 57.3).toFixed(1)})"><circle r="15" class="fp rand"/><path class="lt dick" d="M0 0V-12"/></g>`).join("");
+            });
+            regler(el, { name: "Rollen ziehen", min: 1, max: 10, wert: 4, text: (w) => (w < 3 ? "langsam" : w < 7 ? "mittel" : "schnell") }, (w) => { v = w; h = 36 / (w + 1); setze($(s, "#g"), { d: `M62 ${86 - h}H346V86H62Z` }); z.innerHTML = w < 3 ? "Langsam gezogen: ein <b>dickes</b> Band." : w < 7 ? "Mittleres Tempo: <b>mitteldickes</b> Glas." : "Schnell gezogen: ein <b>dünnes</b> Band."; });
+            zeile(el, "Schematisch. Echte Anlagen sind viel länger und das Glas ist viel dünner.");
+          },
+        },
+        {
+          h: "Langsam auskühlen, sonst springt es",
+          t: ["Zum Schluss muss das Band auskühlen, und zwar langsam. Außen wird Glas nämlich schneller kalt als innen, und Kaltes zieht sich zusammen. Geht das zu schnell, zerrt es außen am heißen Kern, und das Glas springt.",
+            "Darum fährt das Band durch einen langen <b>Kühlofen</b>, in dem es nur nach und nach kälter wird. Erst danach schneidet man es. Bruch und Reste kommen einfach zurück in die Schmelze."],
+          g(el) {
+            const s = bild(el, 340, 160, "Glasscheibe im Schnitt, außen kälter als innen", `<g id="g"></g>`), z = zeile(el);
+            regler(el, { name: "Abkühlen", min: 0, max: 10, wert: 2, text: (w) => (w < 4 ? "langsam" : w < 8 ? "schnell" : "viel zu schnell") }, (w) => {
+              const kern = misch("#FFC48F", GLUT, w / 8), haut = misch("#FFC48F", "#8EC5E8", w / 8), bruch = w > 7, L = w * 7, P = (x, y, r) => `<path class="lt dick" d="M${x} ${y}h${r * L}m${-r * 8} -7l${r * 8} 7l${-r * 8} 7"/>`;
+              const teil = (d, x0, x1) => `<path d="M${x0} 30H${x1}${d}H${x0}Z" class="rand" fill="${haut}"/>`;
+              $(s, "#g").innerHTML = bruch ? `<g transform="translate(-6 0) rotate(-3 90 80)"><path fill="${haut}" class="rand" d="M34 32H166L178 56L160 80L176 104L164 128H34Z"/><path fill="${kern}" d="M35 56H177L160 80L176 104H35Z"/></g><g transform="translate(6 0) rotate(3 250 80)"><path fill="${haut}" class="rand" d="M306 32H172L184 56L166 80L182 104L170 128H306Z"/><path fill="${kern}" d="M305 56H184L166 80L182 104H305Z"/></g>` : `<rect x="34" y="32" width="272" height="96" fill="${haut}" class="rand"/><rect x="35" y="56" width="270" height="48" fill="${kern}"/>${w > 1 ? [44, 116].map((y) => P(54, y, 1) + P(286, y, -1)).join("") : ""}${T(170, 85, w > 3 ? "innen heiß" : "fast gleich warm", "mitte").replace("<text", '<text style="fill:#1B2230"')}`;
+              z.innerHTML = bruch ? "<b>Gesprungen.</b> Außen hat es sich zu stark zusammengezogen." : w < 4 ? "Außen und innen sind fast gleich warm. <b>Alles bleibt ganz.</b>" : "Außen ist es kälter und <b>zieht sich zusammen</b>. Der Kern macht noch nicht mit.";
+            });
+            zeile(el, "Schnitt durch die Scheibe, stark verdickt. Die Pfeile zeigen, wohin es die äußere Schicht zieht.");
+          },
+        },
+      ],
+      paare: [["Soda", "Lässt den Sand früher schmelzen"], ["Kalk", "Macht das Glas wasserfest"], ["Floatglas", "Ist auf flüssigem Zinn geschwommen"], ["Kühlofen", "Verhindert, dass die Scheibe springt"]],
+      merk: "Flüssiges Glas schwimmt auf flüssigem Zinn und wird dabei von selbst eben. Rollen ziehen es als endloses Band heraus. Dann kühlt es langsam aus, damit es nicht springt.",
+      frage: { f: "Jemand will das Zinn einsparen und gießt Scheiben auf eine polierte Stahlplatte. Was geht schief?", a: ["Jeder feine Kratzer der Platte drückt sich ab", "Auf Stahl wird das Glas gar nicht mehr hart", "Das Glas bleibt auf Stahl für immer trüb"], r: 0, w: "Eine feste Platte hat immer kleine Unebenheiten, und weiches Glas übernimmt sie. Eine ruhige Flüssigkeit ist dagegen von selbst eben." },
     },
   ],
-  paare: [["Soda", "senkt die Schmelztemperatur"], ["Kalk", "macht das Glas in Wasser haltbar"], ["Zinnbad", "macht die Fensterscheibe eben"], ["Altglas", "spart beim Schmelzen Energie"]],
-  merk: "Glas ist geschmolzener Sand mit Soda und Kalk, der ohne Ordnung erstarrt. Fensterglas wird auf flüssigem Zinn glatt, und Altglas spart bei jedem Durchgang Energie.",
-  frage: { f: "Warum schwimmt Fensterglas bei der Herstellung auf Zinn?", a: ["Damit es ganz eben wird", "Damit es schneller schmilzt", "Damit es nicht mehr zerbricht"], r: 0, w: "Auf dem flüssigen Metall verteilt sich das Glas von selbst völlig gleichmäßig. Schleifen ist nicht mehr nötig." },
-  quellen: [["Umweltbundesamt: Factsheet Flachglas", "https://www.umweltbundesamt.de/sites/default/files/medien/3521/dokumente/factsheet_flachglas_fi_barrierefrei.pdf"], ["Umweltbundesamt: Glas und Altglas", "https://www.umweltbundesamt.de/daten/ressourcen-abfall/verwertung-entsorgung-ausgewaehlter-abfallarten/glas-altglas"], ["Baunetz Wissen: Recycling von Glas", "https://www.baunetzwissen.de/glas/fachwissen/herstellung-eigenschaften/recycling-von-glas-2445257"], ["Umweltbundesamt: Verpackungsglas", "https://www.umweltbundesamt.de/verpackungsglas?parent=71840"], ["oesterreich.gv.at: Weiß- und Buntglas", "https://www.oesterreich.gv.at/de/themen/bauen_und_wohnen/abfall/weiss-und-buntglas"]],
+  quellen: [
+    ["Baunetz Wissen: Glasherstellung im Floatverfahren", "https://www.baunetzwissen.de/glas/fachwissen/herstellung-eigenschaften/glasherstellung-floatverfahren-8246336"],
+    ["Umweltbundesamt: Factsheet Flachglas", "https://www.umweltbundesamt.de/sites/default/files/medien/3521/dokumente/factsheet_flachglas_fi_barrierefrei.pdf"],
+    ["Penn State University: Why is Glass Transparent?", "https://courses.ems.psu.edu/matse81/node/2154"],
+  ],
 };

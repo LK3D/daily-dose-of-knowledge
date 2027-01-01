@@ -1,5 +1,5 @@
 // Erst Netz, dann Speicher: Neue Themen sind sofort da, und ohne Internet geht es trotzdem.
-const SPEICHER = "daily-dose-5";
+const SPEICHER = "daily-dose-6";
 const GRUND = ["./", "index.html", "app.css", "designs.css", "app.js", "stand.js", "spiele.js", "designs.js", "grafik.js", "manifest.webmanifest", "themen/liste.js", "themen/ideen.js",
   "icons/icon-180.png", "icons/icon-192.png", ...["sofia", "sofia-schmal", "b612", "b612-fett", "sharetech", "vt323", "anybody", "instrument", "shantell"].map((s) => `fonts/${s}.woff2`)];
 

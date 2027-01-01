@@ -4,17 +4,17 @@ Jeden Tag ein Thema, von null weg erklärt, ab fünf Minuten. Mit kurzen Texten 
 
 **Zur App:** https://lk3d.github.io/daily-dose-of-knowledge/
 
-- **60 Themen in acht Bereichen**, von Drehstrom über Käse bis zum Staatsvertrag. Beim ersten Start wählst du, was dich interessiert. Nachrichtenthemen lassen sich eigens ausschalten.
+- **61 Themen in acht Bereichen**, von Drehstrom über Käse bis zum Staatsvertrag. Beim ersten Start wählst du, was dich interessiert. Nachrichtenthemen lassen sich eigens ausschalten.
 - **Jeden Tag etwas Neues:** Unter „Heute“ wartet ein Thema, das noch nicht dran war. Alle anderen findest du unter „Themen“, mit Suche und Filter.
-- **So viel Zeit, wie du hast:** Große Themen sind in drei Teile geteilt, jeder klärt eine Frage in fünf Minuten. Du wählst, ob du einen, zwei oder alle drei liest. Was übrig bleibt, wartet auf dich. Derzeit gibt es das für die ersten elf Themen, die anderen folgen.
-- **Zum Anfassen:** Jedes Thema beginnt mit einer Schätzfrage, hat vier Grafiken zum Ziehen und Antippen und endet mit einer Quizfrage und einem Zuordnungsspiel.
+- **So viel Zeit, wie du hast:** Jedes Thema ist in drei Teile geteilt, jeder klärt eine Frage in fünf Minuten. Du wählst, ob du einen, zwei oder alle drei liest. Was übrig bleibt, wartet auf dich.
+- **Zum Anfassen:** Jedes Thema beginnt mit einer Schätzfrage, zeigt jeden Gedanken mit einer Grafik zum Ziehen oder Antippen, und jeder Teil endet mit einer Quizfrage.
 - **Fünf Designs:** Blister, Bauplan, Teletext, Plakat und Schulheft. Oder jeden Tag ein anderes.
 - **Ohne Internet:** Nach dem ersten Laden geht alles offline. Am Handy im Browsermenü „Zum Startbildschirm hinzufügen“ wählen.
 
 ## Ein neues Thema hinzufügen
 
-1. Eine Datei `themen/name.js` anlegen, am besten eine bestehende kopieren. Sie enthält `karte` (Titel, Bereich, Titelbild), Einstieg, Schätzfrage, vier Schritte mit je einer Grafik, vier Paare zum Zuordnen, Merksatz, Quizfrage und Quellen.
-2. Ein großes Thema bekommt statt `schritte` das Feld `teile` mit drei Teilen. Jeder Teil klärt genau eine Frage und hat eigene Schritte, einen Merksatz und eine Quizfrage. Vorbild ist `themen/drehstrom.js`.
+1. Eine Datei `themen/name.js` anlegen, am besten `themen/drehstrom.js` als Vorbild nehmen. Sie enthält `karte` (Titel, Bereich, Titelbild), Einstieg, Schätzfrage, das Feld `teile` und Quellen.
+2. `teile` hat drei Teile. Jeder klärt genau eine Frage und hat vier bis fünf Schritte mit je einer Grafik, einen Merksatz und eine Quizfrage. Einer davon bekommt vier Paare zum Zuordnen.
 3. Den Namen in `themen/reihenfolge.txt` eintragen. Die Reihenfolge dort ist die Reihenfolge der Tage.
 4. `node tools/liste.mjs` ausführen. Das prüft alle Themen (Aufbau, höchstens fünf Minuten je Teil) und baut `themen/liste.js` neu.
 

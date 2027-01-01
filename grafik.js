@@ -2,7 +2,7 @@
 export const $ = (el, s) => el.querySelector(s);
 export const $$ = (el, s) => [...el.querySelectorAll(s)];
 export const ruhig = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-export const zahl = (n, k = 0) => n.toLocaleString("de-AT", { minimumFractionDigits: k, maximumFractionDigits: k });
+export const zahl = (n, k = 0) => n.toLocaleString("de-AT", { minimumFractionDigits: k, maximumFractionDigits: k }).replace(/[\u00a0\u202f]/g, ".");
 export const grenze = (x, a, b) => Math.min(b, Math.max(a, x));
 
 let laufend = 0;

@@ -23,6 +23,7 @@ stahl
 ki
 gesetz
 lawine
+lawinenarten
 strompreis
 virus
 staatsvertrag
