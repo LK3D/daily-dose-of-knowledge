@@ -1,164 +1,288 @@
 import { $, $$, bild, zeile, regler, wahl, lauf, setze, tippbar, kurve, zahl, T } from "../grafik.js";
 
-const SPITZE = 325, DRITTEL = (2 * Math.PI) / 3;
-
-const welle = (i) => kurve((x) => 100 - 58 * Math.sin((x / 180) * 2 * Math.PI - (i * 2 * Math.PI) / 3), 10, 190, 50);
+const TAU = 2 * Math.PI, F = ["a", "b", "c"], rad = (g) => (g * Math.PI) / 180;
+const welle = (i) => kurve((x) => 100 - 58 * Math.sin((x / 180) * TAU - (i * TAU) / 3), 10, 190, 50);
 export const karte = {
   id: "drehstrom", kat: "technik", titel: "Wie funktionieren drei Phasen?", kurz: "Drehstrom",
   deckel: `<path class="ld" d="M10 100H190"/><path class="lc sehrfett" d="${welle(2)}"/><path class="lb sehrfett" d="${welle(1)}"/><path class="la sehrfett" d="${welle(0)}"/>`,
 };
 
+/* ---- Bausteine, die in mehreren Bildern gleich aussehen ---- */
+const lampe = (x, y, id) => `<g transform="translate(${x} ${y})"><circle id="${id}" r="34" class="fc" opacity="0"/><circle r="17" class="fp rand"/><circle id="${id}2" r="17" class="fc" opacity="0"/><path class="lt" d="M-6 4L-3 -5L0 4L3 -5L6 4"/><path class="fd rand" d="M-8 16H8V28H-8Z"/></g>`;
+const leuchte = (s, id, wert) => { setze($(s, `#${id}`), { opacity: (wert * 0.45).toFixed(2) }); setze($(s, `#${id}2`), { opacity: wert.toFixed(2) }); };
+const magnet = (l = 30, b = 11) => `<rect x="0" y="${-b}" width="${l}" height="${2 * b}" class="fa rand"/><rect x="${-l}" y="${-b}" width="${l}" height="${2 * b}" class="fp rand"/>`;
+const spule = (k = "b") => `<rect x="-26" y="-15" width="52" height="30" rx="6" class="f${k} rand"/><path class="lt" d="M-18 -15V15M-9 -15V15M0 -15V15M9 -15V15M18 -15V15"/>`;
+// Pfeil nach links oder rechts, w von -1 bis 1
+const schub = (x, y, w, max = 60) => { const L = Math.abs(w) * max, r = w < 0 ? -1 : 1; if (L < 3) return ""; const k = Math.min(14, L); return `M${x} ${y - 4}H${x + r * (L - k)}V${y - 11}L${x + r * L} ${y}L${x + r * (L - k)} ${y + 11}V${y + 4}H${x}Z`; };
+// Ein Freund von oben: Kopf und Schultern
+const freund = (x, y, w, k, id) => `<g id="${id}" transform="translate(${x} ${y}) rotate(${w})"><ellipse rx="20" ry="9" class="f${k} rand"/><circle r="8" class="fp rand"/></g>`;
+
 export default {
-  einstieg: "An der normalen Steckdose hängt eine Phase, am Herd sind es oft drei. Dahinter steckt eine ziemlich schlaue Idee.",
-  schaetz: { f: "Wie oft pro Sekunde fällt die Spannung in deiner Steckdose auf null?", min: 0, max: 500, schritt: 10, r: 100, e: "Mal", w: "Sie pendelt 50-mal pro Sekunde hin und her und geht dabei jedes Mal zweimal durch null. Dem Licht merkst du davon nichts an." },
-  schritte: [
+  einstieg: "Am Herd kommen oft drei Stromleitungen an, an der Steckdose nur eine. Warum? Wir fangen ganz vorne an: bei einem Magneten.",
+  schaetz: { f: "Wie oft pro Sekunde wechselt der Strom in deiner Steckdose die Richtung?", min: 0, max: 500, schritt: 10, r: 100, e: "Mal", w: "Er läuft 50-mal pro Sekunde hin und wieder zurück, das sind 100 Wechsel. Warum er das tut, erfährst du in Teil 1." },
+  teile: [
     {
-      h: "Eine Phase pulsiert",
-      t: ["Die Spannung in der Steckdose pendelt 50-mal pro Sekunde zwischen plus und minus hin und her. Dazwischen ist sie jedes Mal kurz null.",
-        "Die Leistung kommt deshalb in Stößen, 100-mal pro Sekunde. Einer Lampe ist das egal. Ein großer Motor läuft damit aber so rund wie ein Radfahrer, der nur mit einem Bein tritt."],
-      g(el) {
-        const x0 = 20, x1 = 222, m = 84, y = (x) => m - 58 * Math.sin(((x - x0) / (x1 - x0)) * 2 * Math.PI);
-        const p = (x) => 206 - 40 * Math.sin(((x - x0) / (x1 - x0)) * 2 * Math.PI) ** 2;
-        const s = bild(el, 340, 216, "Spannung und Leistung einer Phase über 20 Millisekunden, daneben Steckdose und Pedal", `
-          <path class="ld" d="M${x0} ${m}H${x1}M${x0} 206H${x1}"/>
-          <path class="fa zart" d="${kurve(p, x0, x1)}L${x1} 206L${x0} 206Z"/><path class="la dick" d="${kurve(p, x0, x1)}"/>
-          <path class="lb dick" d="${kurve(y, x0, x1)}"/>
-          <path class="lt punktiert" id="z" d=""/>${T(x0, 16, "Spannung")}${T((x0 + x1) / 2, 160, "Leistung", "mitte hof")}
-          <circle id="u" r="7" class="fb voll"/><circle id="q" r="7" class="fa voll"/>
-          <rect x="242" y="22" width="88" height="88" rx="12" class="fp rand"/><circle cx="286" cy="66" r="35" class="fd rand"/><path class="lt dick" d="M286 32V38M286 94V100"/>
-          <circle id="l" cx="270" cy="66" r="11" class="fp rand"/><circle cx="302" cy="66" r="11" class="fp rand"/><text id="v" x="270" y="72" class="mittel mitte fett"></text>${T(302, 72, "0", "mittel mitte fett")}
-          <circle cx="280" cy="172" r="15" class="fd rand"/><path id="k" class="lt fett"/><circle cx="280" cy="172" r="5" class="fl"/>
-          <g id="s"><path class="fp rand" d="M-13 -13V-27H-2V-13Z"/><path class="fa rand" d="M-14 -14H0L4 -8L15 -5V0H-14Z"/><rect x="-10" y="0" width="20" height="6" rx="2" class="fl"/></g><path id="d" class="lt fett"/>`);
-        const z = zeile(el);
-        regler(el, { name: "Zeit", min: 0, max: 20, schritt: 0.5, wert: 5, text: (w) => `${zahl(w, 1)} ms` }, (w) => {
-          const x = x0 + (w / 20) * (x1 - x0), v = Math.round(SPITZE * Math.sin((w / 20) * 2 * Math.PI)), kraft = Math.sin((w / 20) * 2 * Math.PI) ** 2;
-          setze($(s, "#z"), { d: `M${x} 22V206` });
-          setze($(s, "#u"), { cx: x, cy: y(x) });
-          setze($(s, "#q"), { cx: x, cy: p(x) });
-          const pol = v > 0 ? "+" : v < 0 ? "−" : "0";
-          $(s, "#v").textContent = pol;
-          setze($(s, "#v"), { class: `mittel mitte fett ${pol === "+" ? "aufa" : pol === "0" ? "" : "aufb"}` });
-          setze($(s, "#l"), { class: `${pol === "+" ? "fa" : pol === "0" ? "fp" : "fb"} rand` });
-          // Eine Kurbelumdrehung je Stoß: vorne volle Kraft, hinten keine.
-          const a = ((w / 10) * 2 - 0.5) * Math.PI - Math.PI / 2, kx = 280 + 24 * Math.cos(a), ky = 172 + 24 * Math.sin(a);
-          setze($(s, "#k"), { d: `M280 172L${kx.toFixed(1)} ${ky.toFixed(1)}` }); setze($(s, "#s"), { transform: `translate(${kx.toFixed(1)} ${(ky - 3).toFixed(1)})` });
-          const h = 34 * kraft;
-          setze($(s, "#d"), { d: h > 6 ? `M333 146V${146 + h}M327 ${139 + h}L333 ${146 + h}L339 ${139 + h}` : "" });
-          z.innerHTML = `Spannung <b>${v === 0 ? 0 : zahl(v)} V</b>, Leistung <b>${Math.round(100 * kraft)} %</b>${kraft > 0.95 ? ": voller Tritt." : kraft < 0.05 ? ": kein Schub." : ""}`;
-        });
-      },
+      titel: "Wie macht ein Magnet Strom?",
+      schritte: [
+        {
+          h: "Strom heißt: Etwas bewegt sich",
+          t: ["In jedem Kupferdraht stecken winzige Teilchen, die <b>Elektronen</b>. Sie sind immer da, auch wenn der Draht nirgends angeschlossen ist. Nur laufen sie dann kreuz und quer und bewirken nichts.",
+            "Strom fließt erst, wenn etwas sie alle in dieselbe Richtung schiebt. Wie fest geschoben wird, nennt man <b>Spannung</b>. Die Frage ist also nur: Was kann Elektronen schieben?"],
+          g(el) {
+            const s = bild(el, 340, 120, "Elektronen in einem Draht, rechts eine Lampe", `<g class="zu"></g><rect x="-10" y="38" width="278" height="44" class="fd rand"/><g id="e" class="voll">${Array.from({ length: 11 }, () => `<circle r="7" class="fb rand"/>`).join("")}</g><rect x="262" y="30" width="80" height="60" class="fgp"/>${lampe(300, 54, "l")}`);
+            const z = zeile(el), alle = $$(s, "#e circle");
+            let v = 0, weg = 0, vorher = 0;
+            lauf(el, (t) => { weg += (t - vorher) * v * 14; vorher = t; alle.forEach((c, i) => setze(c, { cx: ((((i * 25.3 + weg) % 278) + 278) % 278 - 8 + (v ? 0 : 1) * 6 * Math.sin(t * 2.2 + i * 2)).toFixed(1), cy: (60 + 10 * Math.sin(i * 2.4) + 4 * Math.sin(t * 2.7 + i * 1.7)).toFixed(1) })); });
+            regler(el, { name: "Spannung", min: 0, max: 8, wert: 0, text: (w) => (w === 0 ? "niemand schiebt" : w < 4 ? "leicht" : w < 7 ? "kräftig" : "sehr fest") }, (w) => { v = w; leuchte(s, "l", w / 8); z.innerHTML = w === 0 ? "Die Elektronen zappeln nur herum. <b>Kein Strom.</b>" : "Alle laufen in <b>dieselbe Richtung</b>. Das ist Strom."; });
+          },
+        },
+        {
+          h: "Ein bewegter Magnet schiebt",
+          t: ["Nimm einen Draht, wickle ihn zu einer Rolle und häng eine kleine Lampe dran. So eine Rolle heißt <b>Spule</b>. Jetzt schieb einen Magneten hindurch: Die Lampe blitzt auf.",
+            "Entscheidend ist die Bewegung. Liegt der Magnet still, passiert nichts, egal wie stark er ist. Solange er sich bewegt, schiebt er die Elektronen im Draht an. Je schneller, desto fester."],
+          g(el) {
+            const s = bild(el, 340, 168, "Magnet, Spule und Lampe", `<path class="lt dick" d="M116 124V152H304V74M180 124V138H292V74"/>${lampe(298, 46, "l")}
+              <path class="lb sehrfett" d="M118 62a10 34 0 0 0 0 68M138 62a10 34 0 0 0 0 68M158 62a10 34 0 0 0 0 68M178 62a10 34 0 0 0 0 68"/><g id="m">${magnet(34, 13)}<text x="17" y="5" class="mitte fett aufa">N</text><text x="-17" y="5" class="mitte fett">S</text></g><path class="lb sehrfett" d="M118 62a10 34 0 0 1 0 68M138 62a10 34 0 0 1 0 68M158 62a10 34 0 0 1 0 68M178 62a10 34 0 0 1 0 68"/>`);
+            const z = zeile(el);
+            let alt = null, hell = 0, vorher = 0, zuletzt = 0;
+            const mal = () => { leuchte(s, "l", Math.min(1, hell)); z.innerHTML = hell > 0.12 ? "Der Magnet bewegt sich, die Lampe <b>leuchtet</b>." : "Der Magnet liegt still: <b>kein Strom</b>. Zieh ihn hin und her."; };
+            lauf(el, (t) => { const d = t - vorher; vorher = t; if (hell > 0) { hell = Math.max(0, hell - d * 1.8); mal(); } });
+            regler(el, { name: "Magnet", min: 0, max: 100, wert: 8, text: () => "" }, (w) => { setze($(s, "#m"), { transform: `translate(${44 + w * 1.98} 96)` }); if (alt !== null) { const j = performance.now(), dt = Math.max(16, j - zuletzt); hell = Math.min(1.25, Math.max(hell, (Math.abs(w - alt) / dt) * 6)); zuletzt = j; } alt = w; mal(); });
+          },
+        },
+        {
+          h: "Drehen ist praktischer",
+          t: ["Ständig hin und her schieben ist mühsam. Also stellt man den Magneten neben die Spule und dreht ihn. Auch das ist Bewegung, und sie hört nie auf.",
+            "Ein Magnet hat zwei Enden, Nordpol und Südpol. Dreht sich der Nordpol vorbei, schiebt er die Elektronen in die eine Richtung. Beim Südpol geht es in die andere. Bei jeder Umdrehung laufen sie also einmal hin und einmal zurück."],
+          g(el) {
+            const s = bild(el, 340, 176, "Magnet dreht sich vor einer Spule, darunter zeigt ein Pfeil die Richtung der Elektronen", `<circle cx="92" cy="74" r="58" class="fd"/><g id="m">${magnet(48, 13)}<text x="28" y="5" class="mitte fett aufa">N</text><text x="-28" y="5" class="mitte fett">S</text></g><g transform="translate(186 74) rotate(90)">${spule()}</g><path class="lt dick" d="M201 52H300V150H201V98"/><rect x="206" y="128" width="88" height="44" rx="8" class="fgp"/><path class="lt dick" d="M201 150H300"/><path id="p" class="fa rand"/>`);
+            const z = zeile(el);
+            regler(el, { name: "Drehung", min: 0, max: 360, schritt: 5, wert: 60, text: (w) => `${w}°` }, (w) => {
+              const k = Math.sin(rad(w));
+              setze($(s, "#m"), { transform: `translate(92 74) rotate(${w})` }); setze($(s, "#p"), { d: schub(250, 150, k, 44) });
+              z.innerHTML = Math.abs(k) < 0.1 ? "Kurze Pause: Hier <b>wechselt die Richtung</b>." : k > 0 ? "Der <b>Nordpol</b> dreht sich vorbei: Die Elektronen laufen nach rechts." : "Der <b>Südpol</b> dreht sich vorbei: Die Elektronen laufen nach links.";
+            });
+          },
+        },
+        {
+          h: "Das Hin und Her als Welle",
+          t: ["Zeichnet man auf, wie fest gerade geschoben wird, entsteht eine Welle. Oben heißt: nach rechts. Unten heißt: nach links. In der Mitte ist kurz Pause.",
+            "Strom, der so hin und her läuft, heißt <b>Wechselstrom</b>. Genau der kommt aus deiner Steckdose, mit 50 Wellen pro Sekunde. Für unser Auge ist das viel zu schnell, darum siehst du einer Lampe nichts davon an."],
+          g(el) {
+            const x0 = 122, x1 = 332, m = 74, y = (g) => m - 52 * Math.sin(rad(g)), x = (g) => x0 + (g / 720) * (x1 - x0);
+            const s = bild(el, 340, 150, "Magnet links zeichnet beim Drehen rechts eine Welle", `<circle cx="52" cy="74" r="46" class="fd"/><g id="m">${magnet(38, 11)}<text x="22" y="5" class="mitte fett aufa">N</text><text x="-22" y="5" class="mitte fett">S</text></g><path class="ld" d="M${x0} ${m}H${x1}"/>${T(x1, 14, "nach rechts", "klein ende")}${T(x1, 146, "nach links", "klein ende")}<path id="w" class="la fett"/><circle id="d" r="7" class="fa rand voll"/>`);
+            const z = zeile(el);
+            regler(el, { name: "Umdrehungen", min: 0, max: 720, schritt: 10, wert: 250, text: (w) => zahl(w / 360, 1) }, (w) => {
+              setze($(s, "#m"), { transform: `translate(52 74) rotate(${w})` }); setze($(s, "#w"), { d: w ? kurve((q) => y(((q - x0) / (x1 - x0)) * 720), x0, x(w), Math.max(4, Math.round(w / 9))) : "" }); setze($(s, "#d"), { cx: x(w), cy: y(w) });
+              z.innerHTML = w < 360 ? "Jede Umdrehung zeichnet <b>eine ganze Welle</b>." : w < 720 ? "Eine Welle ist fertig, die nächste läuft." : "<b>Zwei Umdrehungen, zwei Wellen.</b> In der Steckdose sind es 50 pro Sekunde.";
+            });
+          },
+        },
+        {
+          h: "Dieselbe Maschine läuft auch umgekehrt",
+          t: ["Magnet plus Spule, das ist die ganze Maschine. Dreht jemand den Magneten, kommt Strom heraus. Dann heißt sie <b>Generator</b>. In einem Kraftwerk dreht zum Beispiel Wasser.",
+            "Schickst du umgekehrt Strom in die Spule, wird sie selbst zum Magneten und zieht den anderen mit. Dann heißt dieselbe Maschine <b>Motor</b>. Was ist also zuerst da? Beim Generator die Bewegung, beim Motor der Strom."],
+          g(el) {
+            const s = bild(el, 340, 190, "Dieselbe Maschine als Generator oder Motor", `
+              <rect x="112" y="26" width="116" height="116" rx="12" class="fd rand"/><circle cx="170" cy="92" r="36" class="fp rand"/><g transform="translate(170 42)">${spule()}</g><g id="m">${magnet(30, 9)}</g>
+              <path class="la fett" d="M78 84H104M95 75L104 84L95 93M236 84H262M253 75L262 84L253 93"/>
+              <g id="g"><g transform="translate(38 84)"><g id="r"><circle r="26" class="fp rand"/><path class="lt dick" d="M-26 0H26M0 -26V26M-18 -18L18 18M-18 18L18 -18"/></g><path class="lb dick" d="M-34 34q8 -6 17 0t17 0 17 0 17 0"/></g>${lampe(300, 80, "l")}</g>
+              <g id="n"><rect x="12" y="58" width="52" height="52" rx="8" class="fp rand"/><circle cx="38" cy="84" r="19" class="fd rand"/><circle cx="31" cy="84" r="4" class="fl"/><circle cx="45" cy="84" r="4" class="fl"/><g transform="translate(300 84)"><circle r="32" class="fp rand"/><g id="v">${[0, 120, 240].map((w) => `<ellipse cx="0" cy="-15" rx="9" ry="14" class="fb rand" transform="rotate(${w})"/>`).join("")}<circle r="5" class="fl"/></g></g></g>
+              <text id="t0" x="38" y="164" class="mitte fett"></text><text id="t1" x="38" y="182" class="klein mitte">1. zuerst</text><text id="t2" x="302" y="164" class="mitte fett"></text><text id="t3" x="302" y="182" class="klein mitte">2. danach</text>${T(170, 164, "immer gleich", "klein mitte")}`);
+            const z = zeile(el);
+            let motor = 0;
+            lauf(el, (t) => { const w = (t * 110) % 360; setze($(s, "#m"), { transform: `translate(170 92) rotate(${w})` }); setze($(s, "#r"), { transform: `rotate(${w})` }); setze($(s, "#v"), { transform: `rotate(${w})` }); });
+            leuchte(s, "l", 0.9);
+            wahl(el, ["Generator", "Motor"], (i) => { motor = i; setze($(s, "#g"), { opacity: motor ? 0 : 1 }); setze($(s, "#n"), { opacity: motor ? 1 : 0 }); $(s, "#t0").textContent = motor ? "Strom" : "Bewegung"; $(s, "#t2").textContent = motor ? "Bewegung" : "Strom"; z.innerHTML = motor ? "Strom hinein, <b>Bewegung heraus</b>. So läuft ein Ventilator." : "Bewegung hinein, <b>Strom heraus</b>. So arbeitet ein Wasserkraftwerk."; });
+            zeile(el, "Vereinfacht. Echte Maschinen haben mehrere Spulen, dazu mehr in Teil 2.");
+          },
+        },
+      ],
+      merk: "Ein Magnet, der sich vor einer Spule dreht, schiebt die Elektronen im Draht hin und her. Das ist Wechselstrom. Umgekehrt dreht Wechselstrom einen Magneten.",
+      frage: { f: "Ein starker Magnet liegt ganz still in einer Spule. Leuchtet die Lampe?", a: ["Ja, weil der Magnet so stark ist", "Nein, weil sich nichts bewegt", "Ja, aber nur ganz schwach"], r: 1, w: "Es kommt nur auf die Bewegung an. Erst wenn sich der Magnet oder die Spule bewegt, werden die Elektronen angeschoben." },
     },
     {
-      h: "Drei Spulen, drei Phasen",
-      t: ["Im Generator dreht sich ein Magnet an drei Spulen vorbei, die im Kreis verteilt sind. Jede Spule liefert ihre eigene Welle, und jede kommt um eine Dritteldrehung später dran, also um 120 Grad.",
-        "Dieselbe Maschine läuft auch umgekehrt. Im Generator kommt zuerst die Bewegung, daraus entsteht Strom. Im Motor kommt zuerst der Strom: Die drei Phasen erzeugen in den Spulen ein Magnetfeld, das sich im Kreis dreht und den Magneten mitzieht. Daher der Name Drehstrom."],
-      g(el) {
-        const spule = (i) => { const w = -Math.PI / 2 + i * DRITTEL; return [80 + 60 * Math.cos(w), 104 + 60 * Math.sin(w), (w * 180) / Math.PI + 90]; };
-        const f = ["a", "b", "c"], y = [48, 104, 160];
-        const s = bild(el, 340, 262, "Oben steht, was zuerst kommt. Darunter ein Magnet zwischen drei Spulen und drei versetzte Wellen", `
-          <rect id="r0" x="2" y="2" width="148" height="42" rx="8" class="fd rand"/><text id="a0" x="76" y="18" class="klein mitte"></text><text id="b0" x="76" y="36" class="mitte fett"></text>
-          <rect id="r1" x="190" y="2" width="148" height="42" rx="8" class="fd rand"/><text id="a1" x="264" y="18" class="klein mitte"></text><text id="b1" x="264" y="36" class="mitte fett"></text>
-          <path id="pf" class="la fett" d="M156 23H182M173 14L182 23L173 32"/><g transform="translate(0 54)">
-          <circle cx="80" cy="104" r="76" class="fd rand"/><circle cx="80" cy="104" r="44" class="fgp rand"/>
-          <path id="feld" class="fc" d="M0 0L-22 -37A43 43 0 0 1 22 -37ZM0 0L-22 37A43 43 0 0 0 22 37Z"/>
-          ${f.map((k, i) => { const [x, yy, w] = spule(i); return `<g transform="translate(${x} ${yy}) rotate(${w})"><rect id="h${i}" x="-28" y="-17" width="56" height="34" rx="9" class="f${k}"/><rect x="-22" y="-11" width="44" height="22" rx="4" class="f${k} rand"/><path class="lt" d="M-15 -11V11M15 -11V11M-20 -11V11M20 -11V11"/><text class="mitte auf${k}" y="5" transform="rotate(${-w})">L${i + 1}</text></g>`; }).join("")}
-          <g id="m"><rect x="-10" y="-34" width="20" height="34" class="fl"/><rect x="-10" y="0" width="20" height="34" class="fp rand"/><text class="mitte aufl" y="-14">N</text><text class="mitte" y="24">S</text></g>
-          ${f.map((k, i) => `<path class="ld" d="M194 ${y[i]}H328"/><path class="l${k} dick" id="w${i}"/>${T(188, y[i] + 5, `L${i + 1}`, "ende")}<circle class="f${k} voll" id="p${i}" r="6" cx="328"/>`).join("")}</g>`);
-        const z = zeile(el);
-        // Dieselbe Maschine, nur Ursache und Wirkung tauschen die Plätze.
-        const wer = () => {
-          [["1. Zuerst", "Magnet dreht"], ["2. Dadurch", "Strom entsteht"], ["2. Dadurch", "Magnet dreht"], ["1. Zuerst", "Strom fließt"]].slice(motor * 2, motor * 2 + 2).forEach(([a, b], i) => {
-            const erst = a[0] === "1";
-            $(s, `#a${i}`).textContent = a; $(s, `#b${i}`).textContent = b;
-            setze($(s, `#r${i}`), { class: `${erst ? "fa" : "fd"} rand voll` }); setze($(s, `#a${i}`), { class: `klein mitte ${erst ? "aufa" : ""}` }); setze($(s, `#b${i}`), { class: `mitte fett ${erst ? "aufa" : ""}` });
-          });
-          setze($(s, "#pf"), { transform: motor ? "rotate(180 169 23)" : "" });
-        };
-        let tempo = 25, motor = 0, ph = 0.6, vorher = 0;
-        const mal = () => {
-          const A = motor ? 21 : 21 * (tempo / 50), k = 0.012 + 0.05 * (tempo / 50), grad = (w) => (w * 180) / Math.PI;
-          setze($(s, "#m"), { transform: `translate(80 104) rotate(${grad(ph) - (motor ? 108 : 0)})` });
-          setze($(s, "#feld"), { transform: `translate(80 104) rotate(${grad(ph) - 90})`, opacity: motor ? 0.5 : 0 });
-          f.forEach((_, i) => {
-            const u = (x) => y[i] - A * Math.sin(ph - i * DRITTEL - (328 - x) * k);
-            setze($(s, `#w${i}`), { d: kurve(u, 194, 328, 40) });
-            setze($(s, `#p${i}`), { cy: u(328) });
-            setze($(s, `#h${i}`), { opacity: ((0.6 * Math.abs(u(328) - y[i])) / 21).toFixed(2) });
-          });
-        };
-        const sag = () => { z.innerHTML = tempo === 0 ? (motor ? "Der Strom schwingt nicht, also steht auch <b>das Feld still</b>." : "Der Magnet steht: <b>keine Spannung</b>.") : motor ? "Du schickst Strom hinein. Das <b>Feld</b> der Spulen wandert im Kreis und zieht den Magneten mit." : `Wind oder Wasser dreht den Magneten, <b>Strom kommt heraus</b>. Schneller heißt höhere und engere Wellen.`; };
-        lauf(el, (t) => { ph += (t - vorher) * (tempo / 50) * 3.4; vorher = t; mal(); });
-        wahl(el, ["Generator", "Motor"], (i) => { motor = i; wer(); mal(); sag(); });
-        regler(el, { name: "Drehzahl", min: 0, max: 50, schritt: 5, wert: 25, text: (w) => `${w}-mal pro Sekunde` }, (w) => { tempo = w; mal(); sag(); });
-        zeile(el, "Stark verlangsamt gezeichnet. Der Magnet hat hier ein Polpaar, also einen Nord- und einen Südpol. Mit mehr Polpaaren reicht für denselben Takt eine kleinere Drehzahl.");
-      },
+      titel: "Warum drei statt einer?",
+      schritte: [
+        {
+          h: "Wer allein schiebt, macht Pausen",
+          t: ["Stell dir ein Karussell am Spielplatz vor, mit zwei Griffen. Du stehst daneben und schiebst jedes Mal an, wenn ein Griff bei dir vorbeikommt. Dazwischen musst du warten.",
+            "Das Karussell bekommt also Stöße: Schub, Pause, Schub, Pause. Mit einer einzelnen Stromwelle ist es genauso. Zweimal pro Welle ist kurz gar keine Kraft da. Einer Lampe macht das nichts. Ein großer Motor würde rütteln."],
+          g(el) {
+            const s = bild(el, 340, 180, "Karussell von oben mit einem Freund, daneben ein Balken für den Schub", `<circle cx="120" cy="98" r="62" class="fd rand"/><g id="k"><path class="lt fett" d="M-62 0H62"/><circle cx="-58" r="8" class="fc rand voll"/><circle cx="58" r="8" class="fc rand voll"/></g>${freund(120, 18, 0, "a", "f0")}<rect x="262" y="20" width="40" height="130" rx="6" class="fd rand"/><rect id="b" x="262" width="40" class="fa rand"/>${T(282, 170, "Schub", "klein mitte")}`);
+            const z = zeile(el);
+            regler(el, { name: "Drehung", min: 0, max: 360, schritt: 5, wert: 90, text: (w) => `${w}°` }, (w) => { const k = Math.sin(rad(w)) ** 2, h = 130 * k; setze($(s, "#k"), { transform: `translate(120 98) rotate(${w})` }); setze($(s, "#b"), { y: 150 - h, height: Math.max(0.1, h) }); z.innerHTML = k > 0.75 ? "Ein Griff ist bei dir: <b>volle Kraft</b>." : k < 0.2 ? "Kein Griff in der Nähe: <b>Pause</b>." : "Der Griff ist noch ein Stück weg: <b>wenig Kraft</b>."; });
+          },
+        },
+        {
+          h: "Drei Freunde wechseln sich ab",
+          t: ["Hol dir Hilfe. Stellt sich ein zweiter Freund genau gegenüber, bringt das überraschend wenig: Ihr habt beide gleichzeitig einen Griff und beide gleichzeitig Pause.",
+            "Mit drei Freunden, gleichmäßig im Kreis verteilt, klappt es. Hat einer Pause, schieben die anderen zwei. Zählst du alle zusammen, ist der Schub in jedem Moment gleich groß. Das Karussell läuft ruhig dahin."],
+          g(el) {
+            const s = bild(el, 340, 236, "Karussell mit ein bis drei Freunden, daneben der gesamte Schub", `<circle cx="108" cy="116" r="58" class="fd rand"/><g id="k"><path class="lt fett" d="M-58 0H58"/><circle cx="-54" r="8" class="fc rand voll"/><circle cx="54" r="8" class="fc rand voll"/></g><g id="f"></g><g id="b"></g><rect x="252" y="20" width="48" height="156" rx="6" fill="none" class="rand"/>${T(276, 196, "alle zusammen", "klein mitte")}`);
+            const z = zeile(el);
+            let n = 3, w = 40;
+            const mal = () => {
+              const ort = n === 2 ? [0, 180] : [0, 120, 240], k = ort.slice(0, n).map((p) => Math.sin(rad(w - p)) ** 2);
+              setze($(s, "#k"), { transform: `translate(108 116) rotate(${w})` });
+              $(s, "#f").innerHTML = ort.slice(0, n).map((p, i) => freund(108 + 78 * Math.sin(rad(p)), 116 - 78 * Math.cos(rad(p)), p, F[i], `f${i}`)).join("");
+              let y = 176; $(s, "#b").innerHTML = k.map((v, i) => { const h = v * 72; y -= h; return h < 0.5 ? "" : `<rect x="252" y="${y.toFixed(1)}" width="48" height="${h.toFixed(1)}" class="f${F[i]} rand"/>`; }).join("");
+              z.innerHTML = n === 3 ? "Die Anteile ändern sich, aber die <b>Höhe bleibt immer gleich</b>. Dreh weiter und schau." : n === 2 ? "Beide schieben <b>im selben Moment</b>. Die Pausen bleiben." : "Einer allein: mal viel, mal <b>gar nichts</b>.";
+            };
+            wahl(el, ["1", "2", "3"], (i) => { n = i + 1; mal(); }, 2);
+            regler(el, { name: "Drehung", min: 0, max: 360, schritt: 5, wert: 40, text: (v) => `${v}°` }, (v) => { w = v; mal(); });
+          },
+        },
+        {
+          h: "Aus Freunden werden Spulen",
+          t: ["Jetzt tauschen wir aus: Jeder Freund wird eine Spule, das Karussell wird der drehende Magnet. Das ist ein echter Generator für Drehstrom.",
+            "Jede der drei Spulen hat ihren eigenen Draht und liefert ihre eigene Stromwelle. So einen Draht mit seiner Welle nennt man <b>Phase</b>. Mehr steckt hinter dem Wort nicht. Auf Plänen heißen die drei L1, L2 und L3."],
+          g(el) {
+            const s = bild(el, 340, 214, "Karussell mit Freunden oder Magnet mit Spulen", `<circle cx="170" cy="112" r="64" class="fd rand"/><g id="d"></g><g id="p"></g>`);
+            const z = zeile(el);
+            let was = 0;
+            lauf(el, (t) => setze($(s, "#d"), { transform: `translate(170 112) rotate(${(t * 70 + 40) % 360})` }));
+            wahl(el, ["Spielplatz", "Generator"], (i) => {
+              was = i;
+              $(s, "#d").innerHTML = was ? `${magnet(46, 13)}<text x="27" y="5" class="mitte fett aufa">N</text><text x="-27" y="5" class="mitte fett">S</text>` : `<path class="lt fett" d="M-62 0H62"/><circle cx="-58" r="8" class="fc rand voll"/><circle cx="58" r="8" class="fc rand voll"/>`;
+              $(s, "#p").innerHTML = [0, 120, 240].map((w, j) => { const x = 170 + 84 * Math.sin(rad(w)), y = 112 - 84 * Math.cos(rad(w)); return was ? `<g transform="translate(${x} ${y}) rotate(${w})">${spule(F[j])}</g>${T([222, 292, 48][j], [32, 162, 162][j], `L${j + 1}`, "mitte fett")}` : freund(x, y, w, F[j], `f${j}`); }).join("");
+              z.innerHTML = was ? "Drei Spulen, drei Drähte, <b>drei Phasen</b>." : "Drei Freunde schieben <b>reihum</b> an.";
+            });
+          },
+        },
+        {
+          h: "Drei Wellen, eine nach der anderen",
+          t: ["Der Magnet kommt zuerst an der ersten Spule vorbei, dann an der zweiten, dann an der dritten. Deshalb beginnen auch die Wellen nacheinander, jede eine Dritteldrehung später.",
+            "Eine ganze Drehung hat 360 Grad, ein Drittel davon sind 120. Darum liest man überall: Die Phasen sind um <b>120 Grad versetzt</b>. Gemeint ist nur: Sie kommen schön gleichmäßig hintereinander."],
+          g(el) {
+            const y = [44, 104, 164], x0 = 168, x1 = 330;
+            const s = bild(el, 340, 208, "Magnet zwischen drei Spulen, daneben entstehen drei Wellen", `<circle cx="76" cy="104" r="46" class="fd rand"/><g id="m">${magnet(36, 11)}<text x="21" y="5" class="mitte fett aufa">N</text><text x="-21" y="5" class="mitte fett">S</text></g>${[0, 120, 240].map((w, j) => `<g transform="translate(${76 + 58 * Math.sin(rad(w))} ${104 - 58 * Math.cos(rad(w))}) rotate(${w}) scale(.72)">${spule(F[j])}</g>`).join("")}${y.map((v, j) => `<path class="ld" d="M${x0} ${v}H${x1}"/><path id="w${j}" class="l${F[j]} fett"/><circle id="d${j}" r="6" class="f${F[j]} rand voll"/>${T(x0 - 6, v - 10, `L${j + 1}`, "klein ende fett")}`).join("")}`);
+            const z = zeile(el);
+            regler(el, { name: "Drehung", min: 0, max: 720, schritt: 10, wert: 300, text: (w) => `${w}°` }, (w) => {
+              setze($(s, "#m"), { transform: `translate(76 104) rotate(${w - 90})` }); const ende = x0 + (w / 720) * (x1 - x0);
+              y.forEach((v, j) => { const f = (q) => { const g = ((q - x0) / (x1 - x0)) * 720 - j * 120; return g < 0 ? v : v - 24 * Math.sin(rad(g)); }; setze($(s, `#w${j}`), { d: w ? kurve(f, x0, ende, Math.max(6, Math.round(w / 8))) : "" }); setze($(s, `#d${j}`), { cx: ende, cy: f(ende) }); });
+              z.innerHTML = w < 120 ? "Zuerst beginnt nur die Welle von <b>L1</b>." : w < 240 ? "Nach einer Dritteldrehung startet <b>L2</b>." : "Nach zwei Dritteln kommt auch <b>L3</b> dazu.";
+            });
+            zeile(el, "Vereinfacht ab dem Start gezeichnet. Im Betrieb laufen alle drei ständig.");
+          },
+        },
+        {
+          h: "Darum heißt es Drehstrom",
+          t: ["Erinnere dich an Teil 1: Mit Strom wird eine Spule zum Magneten. Schickst du die drei Phasen in einen Motor mit drei Spulen, wird zuerst die erste stark, dann die zweite, dann die dritte, und wieder von vorne.",
+            "Die Anziehung wandert also im Kreis, und der Magnet in der Mitte läuft einfach hinterher. Er dreht sich gleichmäßig, ohne Rütteln. Strom, der von selbst etwas dreht: <b>Drehstrom</b>."],
+          g(el) {
+            const s = bild(el, 340, 204, "Drei Spulen werden reihum stark und ziehen den Magneten im Kreis", `<circle cx="170" cy="108" r="52" class="fd rand"/><g id="m">${magnet(42, 12)}<text x="25" y="5" class="mitte fett aufa">N</text><text x="-25" y="5" class="mitte fett">S</text></g>${[0, 120, 240].map((w, j) => `<g transform="translate(${170 + 76 * Math.sin(rad(w))} ${108 - 76 * Math.cos(rad(w))}) rotate(${w})"><rect id="h${j}" x="-36" y="-25" width="72" height="50" rx="14" class="f${F[j]}"/>${spule(F[j])}</g>`).join("")}`);
+            const z = zeile(el);
+            let v = 3, w = 0, vorher = 0;
+            lauf(el, (t) => { w += (t - vorher) * v * 24; vorher = t; setze($(s, "#m"), { transform: `translate(170 108) rotate(${(w - 102).toFixed(1)})` }); [0, 120, 240].forEach((p, j) => setze($(s, `#h${j}`), { opacity: (0.65 * Math.max(0, Math.cos(rad(w - p)))).toFixed(2) })); });
+            regler(el, { name: "Tempo", min: 0, max: 8, wert: 3, text: (x) => (x === 0 ? "Stillstand" : x < 4 ? "langsam" : "schnell") }, (x) => { v = x; z.innerHTML = x === 0 ? "Die Wellen stehen, also <b>steht auch der Motor</b>." : "Die leuchtende Spule zieht gerade am stärksten. Der <b>Magnet läuft hinterher</b>."; });
+            zeile(el, "Stark verlangsamt und vereinfacht gezeichnet.");
+          },
+        },
+      ],
+      merk: "Drei Phasen sind drei Stromwellen auf drei Drähten, die gleichmäßig hintereinander kommen. Hat eine Pause, schieben die anderen. So läuft ein Motor ohne Rütteln.",
+      frage: { f: "Warum reichen zwei Freunde, die sich genau gegenüberstehen, nicht aus?", a: ["Sie sind zusammen zu schwach", "Sie schieben in verschiedene Richtungen", "Sie haben beide gleichzeitig Pause"], r: 2, w: "Das Karussell hat zwei Griffe. Ist einer beim ersten Freund, ist der andere beim zweiten. Also schieben beide zugleich und warten beide zugleich." },
     },
     {
-      h: "In Summe immer null",
-      t: ["Zähl die drei Spannungen in einem beliebigen Moment zusammen: Es kommt immer null heraus. Ist eine gerade ganz oben, sind die anderen beiden zusammen genauso weit unten.",
-        "Sind alle drei gleich belastet, gilt das auch für die Ströme. Dann braucht es keine eigenen Rückleitungen. Statt sechs Drähten für drei Stromkreise reichen drei, deshalb hängen Hochspannungsleitungen in Dreiergruppen."],
-      g(el) {
-        const y = [52, 108, 164];
-        const s = bild(el, 340, 212, "Strommast mit drei Leitungen zu einem Haus, Pfeile zeigen Richtung und Größe der Spannung", `
-          <path class="lt dick" d="M22 206L40 14L58 206M25 176L54 164M28 144L52 132M31 112L49 102M33 80L47 72M54 176L26 164M52 144L29 132M49 112L32 102"/>
-          ${y.map((h) => `<path class="lt dick" d="M36 ${h - 14}H84L44 ${h - 26}"/><path class="lt fett" d="M80 ${h - 13}V${h - 3}"/><path class="lt" d="M80 ${h}Q180 ${h + 9} 288 ${h}"/>`).join("")}
-          <path class="fd rand" d="M288 206V34H334V206Z"/><path class="fa rand" d="M280 36L311 10L340 34V40H280Z"/><rect x="300" y="168" width="22" height="38" class="fp rand"/><rect x="300" y="58" width="22" height="24" class="fc rand"/><rect x="300" y="114" width="22" height="24" class="fc rand"/>
-          ${y.map((h, i) => `<path id="b${i}" class="f${"abc"[i]} rand"/>${T(96, h - 8, `L${i + 1}`, "klein mitte fett")}<text id="t${i}" x="184" y="${h - 12}" class="mitte fett"></text>`).join("")}`);
-        const z = zeile(el);
-        regler(el, { name: "Drehung", min: 0, max: 360, schritt: 5, wert: 70, text: (w) => `${w}°` }, (w) => {
-          const v = [0, 1].map((i) => Math.round(SPITZE * Math.sin((w * Math.PI) / 180 - i * DRITTEL)));
-          v.push(-v[0] - v[1]);
-          v.forEach((u, i) => {
-            const r = u < 0 ? -1 : 1, L = Math.max(0.1, (Math.abs(u) / SPITZE) * 84), k = Math.min(L, 16), b = (11 * k) / 16;
-            setze($(s, `#b${i}`), { transform: `translate(184 ${y[i] + 5})`, d: `M0 ${-b / 2}H${r * (L - k)}V${-b}L${r * L} 0L${r * (L - k)} ${b}V${b / 2}H0Z` });
-            $(s, `#t${i}`).textContent = `${u > 0 ? "+" : u < 0 ? "−" : ""}${Math.abs(u)} V`;
-          });
-          z.innerHTML = `${v.map((u, i) => `${i ? (u < 0 ? " − " : " + ") : u < 0 ? "−" : ""}${Math.abs(u)}`).join("")} = <b>0 V</b>`;
-        });
-        zeile(el, "Bei gleicher Last gilt das auch für den Strom: Was auf der einen Leitung hinfließt, kommt auf den anderen zurück.");
-      },
-    },
-    {
-      h: "230 Volt oder 400 Volt",
-      t: ["Zwischen einer Phase und dem Neutralleiter liegen 230 Volt. Das ist die normale Steckdose.",
-        "Zwischen zwei Phasen sind es 400 Volt, nicht 460. Es ist nämlich nie eine ganz oben und die andere gleichzeitig ganz unten. Im Dreieck gerechnet heißt das: 230 mal Wurzel 3. Herd, Wallbox und Kreissäge bekommen so mehr Leistung durch dünnere Kabel. Anschließen darf das nur, wer es gelernt hat."],
-      g(el) {
-        const p = [[104, 26], [180, 158], [28, 158], [104, 114]], n = ["L1", "L2", "L3", "N"], k = ["a", "b", "c", "p"], rang = [0, 2, 3, 1];
-        const kabel = [(y) => `C196 ${y - 46} 160 26 122 26`, (y) => `C222 ${y + 4} 212 146 197 152`, () => "C214 236 62 236 38 176", (y) => `C200 ${y - 4} 160 108 122 113`];
-        const s = bild(el, 340, 226, "Drei Phasen und Neutralleiter als Dreieck, daneben ein Spannungsmesser mit zwei Kabeln", `
-          ${[0, 1, 2].map((i) => `<path class="ld" d="M${p[3]}L${p[i]}"/><path class="ld" d="M${p[i]}L${p[(i + 1) % 3]}"/>`).join("")}
-          <path id="an" class="lc sehrfett"/>
-          <rect x="222" y="18" width="112" height="176" rx="14" class="fl"/><rect x="232" y="30" width="92" height="46" rx="5" class="fgp rand"/><text id="v" x="278" y="61" class="gross mitte"></text>
-          <circle cx="292" cy="130" r="28" class="fd rand"/><path id="n" class="lt fett" d="M0 8V-20"/><circle cx="242" cy="110" r="8" class="fa rand voll"/><circle cx="242" cy="150" r="8" class="fp rand voll"/>
-          <path id="k0" class="la dick"/><path id="k1" class="lt dick"/>
-          ${p.map(([x, y], i) => `<g class="p" aria-label="${n[i]}"><circle cx="${x}" cy="${y}" r="25" fill="none" pointer-events="all"/><circle cx="${x}" cy="${y}" r="18" class="f${k[i]} rand"/>${T(x, y + 5, n[i], `mitte fett ${i < 3 ? `auf${k[i]}` : ""}`)}</g>`).join("")}`);
-        const z = zeile(el);
-        let an = [3, 0];
-        const mal = () => {
-          const zwei = !an.includes(3), [a, b] = [...an].sort((x, y) => x - y);
-          setze($(s, "#an"), { d: `M${p[a]}L${p[b]}` });
-          [a, b].sort((x, y) => rang[x] - rang[y]).forEach((i, j) => setze($(s, `#k${j}`), { d: `M242 ${110 + j * 40}${kabel[i](110 + j * 40)}` }));
-          $$(s, ".p").forEach((g, i) => setze(g.children[1], { class: `f${k[i]} rand ${an.includes(i) ? "dick" : ""}` }));
-          setze($(s, "#n"), { transform: `translate(292 130) rotate(${zwei ? 55 : 0})` });
-          $(s, "#v").textContent = zwei ? "400 V" : "230 V";
-          z.innerHTML = zwei ? `${n[a]} und ${n[b]}: 230 · 1,732 ≈ <b>400 V</b>. Auch die Strecke ist 1,73-mal so lang.` : `${n[a]} gegen den Neutralleiter: <b>230 V</b>`;
-        };
-        tippbar(s, ".p", (i) => { if (an[1] === i) return; an = [an[1], i]; mal(); });
-        mal();
-        zeile(el, "Tipp nacheinander zwei Punkte an. Nur hier ausprobieren, nie am echten Anschluss.");
-      },
+      titel: "Was kommt daheim an?",
+      schritte: [
+        {
+          h: "Strom braucht einen Rückweg",
+          t: ["Strom läuft nur im Kreis. Führt ein Draht zur Lampe, muss auch einer zurückführen. Fehlt er, stauen sich die Elektronen sofort, und nichts bewegt sich mehr.",
+            "Deshalb hat jeder Stecker zwei Stifte: einen für den Hinweg, einen für den Rückweg. Bei Wechselstrom tauschen die beiden ständig die Rollen, aber es braucht trotzdem immer beide."],
+          g(el) {
+            const s = bild(el, 340, 168, "Generator, Lampe und Drähte", `<circle cx="52" cy="84" r="34" class="fd rand"/><g transform="translate(52 84) scale(.62)">${magnet(40, 13)}</g><path class="lt dick" d="M52 50V26H284V58"/><path id="r" class="lt dick" d="M284 90V142H52V118"/><g id="e" class="voll"></g>${lampe(284, 62, "l")}<path id="x" class="la fett" d="M160 132L180 152M180 132L160 152"/>`);
+            const z = zeile(el);
+            let zu = 1, weg = 0, vorher = 0;
+            const P = [[52, 26], [284, 26], [284, 142], [52, 142]], L = [232, 116, 232, 116], U = 696;
+            const ort = (d) => { d = ((d % U) + U) % U; for (let i = 0; i < 4; i++) { if (d <= L[i]) { const a = P[i], b = P[(i + 1) % 4], q = d / L[i]; return [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q]; } d -= L[i]; } };
+            $(s, "#e").innerHTML = Array.from({ length: 12 }, () => `<circle r="5" class="fb rand"/>`).join("");
+            lauf(el, (t) => { if (zu) weg += (t - vorher) * 60; vorher = t; $$(s, "#e circle").forEach((c, i) => { const [x, y] = ort(i * 58 + weg), weg2 = (!zu && (y > 140 || (x === 284 && y > 40))) || (x === 284 && y < 100 && y > 30) || (x === 52 && y > 48 && y < 120); setze(c, { cx: x.toFixed(1), cy: y.toFixed(1), opacity: weg2 ? 0 : 1 }); }); });
+            wahl(el, ["Hin und zurück", "Nur hin"], (i) => { zu = !i; setze($(s, "#r"), { opacity: zu ? 1 : 0.15 }); setze($(s, "#x"), { opacity: zu ? 0 : 1 }); leuchte(s, "l", zu ? 0.9 : 0); z.innerHTML = zu ? "Der Kreis ist geschlossen, die Lampe <b>leuchtet</b>." : "Der Rückweg fehlt, <b>alles steht</b>."; });
+            zeile(el, "Der Einfachheit halber laufen die Elektronen hier nur in eine Richtung.");
+          },
+        },
+        {
+          h: "Drei Phasen sparen den Rückweg",
+          t: ["Bei drei Phasen würde man sechs Drähte erwarten, drei hin und drei zurück. Es reichen aber viel weniger. Denn während der Strom auf einem Draht hinläuft, läuft er auf den anderen gerade zurück.",
+            "Ziehen alle drei Phasen gleich viel, geht sich das in jedem Moment genau aus: zusammen immer null. Deshalb hängen an den großen Strommasten die Drähte meist in Dreiergruppen."],
+          g(el) {
+            const y = [44, 98, 152];
+            const s = bild(el, 340, 184, "Drei Drähte mit Pfeilen, die zusammen null ergeben", `${y.map((v, i) => `<path class="lt" d="M34 ${v}H300"/>${T(26, v + 5, `L${i + 1}`, "ende fett")}<path id="p${i}" class="f${F[i]} rand"/><text id="z${i}" x="336" y="${v + 5}" class="ende fett"></text>`).join("")}`);
+            const z = zeile(el);
+            regler(el, { name: "Zeit", min: 0, max: 360, schritt: 5, wert: 90, text: () => "" }, (w) => {
+              const v = [0, 120].map((p) => Math.round(10 * Math.sin(rad(w - p)))); v.push(-v[0] - v[1]);
+              v.forEach((k, i) => { setze($(s, `#p${i}`), { d: schub(166, y[i], k / 10, 104) }); $(s, `#z${i}`).textContent = `${k > 0 ? "+" : k < 0 ? "−" : ""}${Math.abs(k)}`; });
+              z.innerHTML = `Zusammengezählt: ${v.map((k, i) => `${i ? (k < 0 ? " − " : " + ") : k < 0 ? "−" : ""}${Math.abs(k)}`).join("")} = <b>0</b>`;
+            });
+            zeile(el, "Plus heißt hin, minus heißt zurück. Gerundete Werte.");
+          },
+        },
+        {
+          h: "Vier Drähte kommen ins Haus",
+          t: ["Daheim zieht fast nie jede Phase gleich viel. Hier läuft der Fernseher, dort nur eine Lampe. Was sich nicht ausgleicht, fließt über einen vierten Draht zurück, den <b>Neutralleiter</b>, kurz N.",
+            "Eine normale Steckdose bekommt davon nur zwei: eine Phase und N. Welche Phase, wird im Haus aufgeteilt. Der Elektroherd braucht viel Kraft und wird meist an alle drei angeschlossen."],
+          g(el) {
+            const g = [["Lampe", [0], "L1 und N. Eine Phase reicht völlig."], ["Fernseher", [1], "L2 und N. Auch hier reicht eine Phase, nur eben eine andere."], ["Herd", [0, 1, 2], "Alle drei Phasen und N. Jede übernimmt einen Teil der Kochplatten."]];
+            const s = bild(el, 340, 214, "Haus mit Lampe, Fernseher und Herd, darunter vier Drähte", `<path class="fd" d="M20 84L170 10L320 84V126H20Z"/><path class="lt dick" d="M10 88L170 8L330 88"/>
+              <g class="q"><rect x="30" y="52" width="86" height="76" fill="none" pointer-events="all"/><path class="lt dick" d="M74 66V82"/><path class="fp rand flaeche" d="M54 106L64 82H84L94 106Z"/></g>
+              <g class="q"><rect x="122" y="42" width="96" height="86" fill="none" pointer-events="all"/><rect x="134" y="66" width="72" height="44" rx="4" class="fp rand flaeche"/><path class="lt dick" d="M170 110V120M154 120H186"/></g>
+              <g class="q"><rect x="226" y="52" width="88" height="76" fill="none" pointer-events="all"/><rect x="242" y="74" width="54" height="50" rx="4" class="fp rand flaeche"/><rect x="250" y="92" width="38" height="24" rx="3" class="fd rand"/><path class="lt dick" d="M249 83H253M260 83H264M274 83H278M285 83H289"/></g>
+              ${["L1", "L2", "L3", "N"].map((n, i) => `<path id="d${i}" class="lt" d="M40 ${146 + i * 19}H326"/>${T(32, 151 + i * 19, n, "klein ende fett")}`).join("")}<g id="v"></g>`);
+            const z = zeile(el), X = [74, 170, 269];
+            const nimm = (i) => {
+              $$(s, ".flaeche").forEach((f, j) => setze(f, { class: `${i === j ? "fc" : "fp"} rand flaeche` }));
+              [0, 1, 2, 3].forEach((d) => { const an = d === 3 || g[i][1].includes(d); setze($(s, `#d${d}`), { class: an ? (d === 3 ? "lt fett" : `l${F[d]} fett`) : "ld" }); });
+              const alle = [...g[i][1], 3]; $(s, "#v").innerHTML = alle.map((d, k) => { const x = X[i] + (k - (alle.length - 1) / 2) * 12; return `<path class="${d === 3 ? "lt" : `l${F[d]}`} dick" d="M${x} 126V${146 + d * 19}"/><circle cx="${x}" cy="${146 + d * 19}" r="4" class="${d === 3 ? "fl" : `f${F[d]}`} voll"/>`; }).join("");
+              z.innerHTML = `<b>${g[i][0]}:</b> ${g[i][2]}`;
+            };
+            tippbar(s, ".q", nimm); nimm(0);
+            zeile(el, "Tipp die Geräte an. Zusätzlich gibt es den gelb-grünen Schutzleiter, hier weggelassen.");
+          },
+        },
+        {
+          h: "Woher die 400 Volt kommen",
+          t: ["Zwischen einer Phase und N liegen 230 <b>Volt</b>. Volt ist das Maß dafür, wie fest geschoben wird. Zwischen zwei Phasen sind es aber 400. Nicht das Doppelte, und das hat einen einfachen Grund.",
+            "Denk an zwei Lifte, die versetzt auf und ab fahren. Wäre einer immer ganz oben, wenn der andere ganz unten ist, wäre der Abstand doppelt so groß wie bei einem allein. Die Phasen sind aber nur um ein Drittel versetzt. So wird der Abstand höchstens 1,73-mal so groß. Und 230 mal 1,73 ist rund 400."],
+          g(el) {
+            const m = 92, A = 44, s = bild(el, 340, 188, "Zwei Lifte fahren versetzt auf und ab, der Abstand wird gemessen", `<path class="ld" d="M14 ${m}H232"/>${T(8, m - 6, "N", "klein fett")}<path class="lt" d="M70 30V156M150 30V156"/><rect id="l0" x="48" width="44" height="20" rx="4" class="fa rand"/><rect id="l1" x="128" width="44" height="20" rx="4" class="fb rand"/><text id="n0" x="70" class="klein mitte fett aufa">L1</text><text id="n1" x="150" class="klein mitte fett aufb">L2</text><path id="h" class="lt punktiert"/><path id="d" class="lc sehrfett"/><path id="mx" class="la fett"/>${T(270, 20, "Abstand", "klein mitte")}<text id="t" x="302" y="${m + 6}" class="mittel mitte fett"></text>`);
+            const z = zeile(el);
+            let max = 0;
+            regler(el, { name: "Zeit", min: 0, max: 360, schritt: 5, wert: 30, text: () => "" }, (w) => {
+              const a = m - A * Math.sin(rad(w)), b = m - A * Math.sin(rad(w - 120)), d = Math.abs(a - b) / A; max = Math.max(max, d);
+              [[a, 0], [b, 1]].forEach(([y, i]) => { setze($(s, `#l${i}`), { y: y - 10 }); setze($(s, `#n${i}`), { y: y + 4 }); });
+              setze($(s, "#h"), { d: `M92 ${a}H240M172 ${b}H240` }); setze($(s, "#d"), { d: `M248 ${a}V${b}` });
+              $(s, "#t").textContent = `${zahl(d, 2)}×`;
+              z.innerHTML = `Größter Abstand bisher: <b>${zahl(max, 2)}-mal</b> so viel wie ein Lift allein schafft.${max > 1.72 ? " Mehr wird es nie." : " Fahr weiter."}`;
+            });
+          },
+        },
+        {
+          h: "Wofür das gut ist",
+          t: ["Ein Draht verträgt nur begrenzt viel Strom, sonst wird er heiß. Wer mehr Kraft braucht, nimmt also nicht einen dickeren Draht, sondern alle drei Phasen gleichzeitig.",
+            "Das bringt die dreifache Leistung. Darum hängen Herd, Kreissäge und die Ladestation fürs Elektroauto oft am <b>Starkstrom</b>, so nennt man daheim den Anschluss mit drei Phasen. Anschließen darf ihn nur, wer es gelernt hat."],
+          g(el) {
+            const s = bild(el, 340, 168, "Elektroauto lädt an einer oder drei Phasen", `<path class="lt dick" d="M6 146H334"/><rect x="18" y="40" width="40" height="62" rx="7" class="fd rand"/><path class="fc rand" d="M40 48L28 74H37L33 94L49 66H39Z"/><path class="lt dick" d="M38 102V146"/><g id="k"></g>
+              <path class="fb rand" d="M118 128V104Q120 94 134 92L160 64Q166 58 176 58H236Q246 58 252 66L272 92L304 98Q318 102 318 114V128Z"/><path class="fp rand" d="M150 90L170 70H200V90ZM208 70H234L252 90H208Z"/><circle cx="160" cy="130" r="17" class="fl"/><circle cx="160" cy="130" r="7" class="fp"/><circle cx="276" cy="130" r="17" class="fl"/><circle cx="276" cy="130" r="7" class="fp"/>
+              <rect x="150" y="14" width="140" height="28" rx="6" class="fp rand"/><rect x="290" y="22" width="6" height="12" class="fl"/><rect id="a" x="153" y="17" height="22" rx="4" class="fa"/><text id="p" x="220" y="33" class="mitte fett hof"></text>`);
+            const z = zeile(el);
+            let n = 1, h = 4;
+            const mal = () => { const kw = n ? 11 : 3.7, v = Math.min(1, (kw * h) / 50); setze($(s, "#a"), { width: Math.max(0.1, 134 * v) }); $(s, "#p").textContent = `${Math.round(v * 100)} %`; $(s, "#k").innerHTML = (n ? [0, 1, 2] : [0]).map((i) => `<path class="l${F[i]} fett" d="M58 ${62 + i * 9}C86 ${62 + i * 9} 84 ${104 + i * 7} 119 ${106 + i * 7}"/>`).join(""); z.innerHTML = v >= 1 ? "<b>Voll.</b>" : `Nach ${h} ${h === 1 ? "Stunde" : "Stunden"} sind <b>${Math.round(v * 100)} Prozent</b> im Akku.`; };
+            wahl(el, ["Eine Phase", "Drei Phasen"], (i) => { n = i; mal(); });
+            regler(el, { name: "Ladezeit", min: 0, max: 14, wert: 4, text: (x) => `${x} h` }, (x) => { h = x; mal(); });
+            zeile(el, "Rechenbeispiel: 16 Ampere je Phase, also 3,7 oder 11 Kilowatt, und ein Akku mit 50 Kilowattstunden. Ohne Ladeverluste.");
+          },
+        },
+      ],
+      paare: [["Phase", "Ein Draht mit seiner eigenen Stromwelle"], ["Neutralleiter", "Nimmt zurück, was sich nicht ausgleicht"], ["230 Volt", "Zwischen einer Phase und N"], ["400 Volt", "Zwischen zwei Phasen"]],
+      merk: "Ins Haus kommen drei Phasen und der Neutralleiter. Eine Steckdose nutzt eine Phase mit 230 Volt. Große Geräte nutzen alle drei und bekommen so die dreifache Leistung.",
+      frage: { f: "Warum sind es zwischen zwei Phasen 400 Volt und nicht 460?", a: ["Weil im Kabel etwas verloren geht", "Weil sie nie genau entgegengesetzt stehen", "Weil der Neutralleiter etwas wegnimmt"], r: 1, w: "Ist eine Phase ganz oben, ist die andere noch nicht ganz unten. Darum wird der Abstand nie doppelt so groß, sondern nur 1,73-mal." },
     },
   ],
-  paare: [["50-mal pro Sekunde", "So oft pendelt die Spannung hin und her"], ["120 Grad", "So weit sind die drei Wellen versetzt"], ["230 Volt", "Eine Phase gegen den Neutralleiter"], ["400 Volt", "Spannung zwischen zwei Phasen"]],
-  merk: "Drehstrom sind drei Wechselspannungen, die um je 120 Grad versetzt schwingen. Zusammen ergeben sie immer null und erzeugen im Motor ein Feld, das sich von selbst dreht.",
-  frage: {
-    f: "Warum liegen zwischen zwei Phasen 400 Volt und nicht 460?",
-    a: ["Weil im Kabel 60 Volt verloren gehen", "Weil nie eine ganz oben und die andere ganz unten ist", "Weil der Neutralleiter einen Teil der Spannung abzieht"],
-    r: 1, w: "Die Phasen sind um 120 Grad versetzt, nicht um 180. Der größte Unterschied zwischen ihnen ist deshalb nur das 1,73-Fache einer einzelnen.",
-  },
   quellen: [
     ["VDE Verlag, Kapitel Drehstrom (Leseprobe)", "https://www.vde-verlag.de/buecher/leseprobe/9783836284172_H-PROBE_01.pdf"],
     ["DGEG: Dreiphasenwechselstrom", "https://dgeg.de/userfiles/Drehstrom_kasten_PDF_Dreiphasenwechselstrom_-_Drehstrom.pdf"],
     ["Wikibooks: Dreiphasen-Wechselstrom", "https://de.wikibooks.org/wiki/Ing:_Grundlagen_der_Elektrotechnik/_Druckversion/_Dreiphasen-Wechselstrom"],
+    ["Schub, Abstand und Ladezeit: eigene Rechnung", ""],
   ],
 };
