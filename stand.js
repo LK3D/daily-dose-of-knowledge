@@ -1,14 +1,14 @@
 // Was sich die App merkt (nur auf diesem Gerät) und welches Thema an welchem Tag dran ist.
 import { THEMEN, KATEGORIEN } from "./themen/liste.js";
 
-const LEER = { kat: Object.keys(KATEGORIEN), aktuell: true, design: "blister", gelesen: {}, tage: {}, intro: 0 };
+const LEER = { kat: Object.keys(KATEGORIEN), aktuell: true, design: "blister", gelesen: {}, tage: {}, teile: {}, intro: 0 };
 const EINFUEHRUNG = 2; // höher zählen, wenn alle die Einführung noch einmal sehen sollen
 export const stand = { ...LEER };
 try { Object.assign(stand, JSON.parse(localStorage.getItem("daily-dose") || "{}")); } catch { /* privates Fenster: geht auch ohne */ }
 export const sichern = () => { try { localStorage.setItem("daily-dose", JSON.stringify(stand)); } catch { /* dann eben nur für diese Sitzung */ } };
 export const neu = () => stand.intro !== EINFUEHRUNG;
 export const eingefuehrt = () => { stand.intro = EINFUEHRUNG; sichern(); };
-export const zuruecksetzen = () => { stand.gelesen = {}; stand.tage = {}; sichern(); };
+export const zuruecksetzen = () => { stand.gelesen = {}; stand.tage = {}; stand.teile = {}; sichern(); };
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const probe = new URLSearchParams(location.search).get("tag"); // zum Testen: ?tag=2027-01-05
